@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func BenchmarkDigest128Fixed(b *testing.B) {
+func BenchmarkHash128Fixed(b *testing.B) {
 	r := func(i int) {
 		bench := func(b *testing.B) {
 			data := make([]byte, i)

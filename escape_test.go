@@ -13,21 +13,21 @@ func TestEscapes(t *testing.T) {
 		name string
 		fn   func()
 	}{
-		{"Digest64.Write", func() {
-			var d Digest64
+		{"Hash64.Write", func() {
+			var d Hash64
 			_, _ = d.Write(buf[:])
 		}},
-		{"Digest64.Sum", func() {
-			var d Digest64
+		{"Hash64.Sum", func() {
+			var d Hash64
 			var out [8]byte
 			_ = d.Sum(out[:0])
 		}},
-		{"Digest128.Write", func() {
-			var d Digest128
+		{"Hash128.Write", func() {
+			var d Hash128
 			_, _ = d.Write(buf[:])
 		}},
-		{"Digest128.Sum", func() {
-			var d Digest128
+		{"Hash128.Sum", func() {
+			var d Hash128
 			var out [16]byte
 			_ = d.Sum(out[:0])
 		}},

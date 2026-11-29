@@ -81,7 +81,7 @@ func digest128Chunked(mode func(func()), data []byte, seed uint64, chunk int) u1
 	return out
 }
 
-func TestDigest64(t *testing.T) {
+func TestHash64(t *testing.T) {
 	buf := make([]byte, 40970)
 	fillDigestTestData(buf)
 
@@ -103,7 +103,7 @@ func TestDigest64(t *testing.T) {
 	}
 }
 
-func TestDigest128(t *testing.T) {
+func TestHash128(t *testing.T) {
 	buf := make([]byte, 40970)
 	fillDigestTestData(buf)
 
@@ -126,12 +126,12 @@ func TestDigest128(t *testing.T) {
 	}
 }
 
-func TestDigest64ZeroValue(t *testing.T) {
+func TestHash64ZeroValue(t *testing.T) {
 	buf := make([]byte, 40970)
 	fillDigestTestData(buf)
 
 	for _, n := range digestTestSizes {
-		var d Digest64
+		var d Hash64
 		d.Write(buf[:n])
 		if got, want := sum64Of(&d), digest64Once(withGeneric, buf[:n], 0); got != want {
 			t.Fatalf("% -4d: %016x != %016x", n, got, want)
@@ -139,12 +139,12 @@ func TestDigest64ZeroValue(t *testing.T) {
 	}
 }
 
-func TestDigest128ZeroValue(t *testing.T) {
+func TestHash128ZeroValue(t *testing.T) {
 	buf := make([]byte, 40970)
 	fillDigestTestData(buf)
 
 	for _, n := range digestTestSizes {
-		var d Digest128
+		var d Hash128
 		d.Write(buf[:n])
 		if got, want := sum128Of(&d), digest128Once(withGeneric, buf[:n], 0); got != want {
 			t.Fatalf("% -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
@@ -152,7 +152,7 @@ func TestDigest128ZeroValue(t *testing.T) {
 	}
 }
 
-func TestDigest64Reset(t *testing.T) {
+func TestHash64Reset(t *testing.T) {
 	buf := make([]byte, 40970)
 	fillDigestTestData(buf)
 
@@ -167,7 +167,7 @@ func TestDigest64Reset(t *testing.T) {
 	}
 }
 
-func TestDigest128Reset(t *testing.T) {
+func TestHash128Reset(t *testing.T) {
 	buf := make([]byte, 40970)
 	fillDigestTestData(buf)
 
@@ -193,7 +193,7 @@ func TestDigestSeed(t *testing.T) {
 			t.Fatalf("initial % -4d: %016x != %016x", n, got, want)
 		}
 
-		d.Seed(7)
+		d.Seed(seedBytes(7))
 		d.Write(buf[:n])
 		if got, want := sum64Of(d), digest64Once(withGeneric, buf[:n], 7); got != want {
 			t.Fatalf("after Seed % -4d: %016x != %016x", n, got, want)
@@ -205,10 +205,32 @@ func TestDigestSeed(t *testing.T) {
 			t.Fatalf("128 initial % -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
 		}
 
-		d128.Seed(7)
+		d128.Seed(seedBytes(7))
 		d128.Write(buf[:n])
 		if got, want := sum128Of(d128), digest128Once(withGeneric, buf[:n], 7); got != want {
 			t.Fatalf("128 after Seed % -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
+		}
+	}
+}
+
+func TestHashSeedLength(t *testing.T) {
+	seeds := map[string]func([]byte){
+		"Hash64":  New64().Seed,
+		"Hash128": New128().Seed,
+	}
+	for name, seed := range seeds {
+		t.Run(name+"/8-bytes", func(t *testing.T) {
+			seed(make([]byte, 8))
+		})
+		for _, size := range []int{0, 1, 7, 9, 16} {
+			t.Run(fmt.Sprintf("%s/%d-bytes", name, size), func(t *testing.T) {
+				defer func() {
+					if recover() == nil {
+						t.Fatalf("Seed with %d bytes did not panic", size)
+					}
+				}()
+				seed(make([]byte, size))
+			})
 		}
 	}
 }
@@ -237,33 +259,33 @@ func TestDigestSumDoesNotChangeState(t *testing.T) {
 
 func TestDigestSizes(t *testing.T) {
 	if got, want := len(New64().Sum(nil)), 8; got != want {
-		t.Fatalf("Digest64.Sum length = %d, want %d", got, want)
+		t.Fatalf("Hash64.Sum length = %d, want %d", got, want)
 	}
 	if got, want := len(New128().Sum(nil)), 16; got != want {
-		t.Fatalf("Digest128.Sum length = %d, want %d", got, want)
+		t.Fatalf("Hash128.Sum length = %d, want %d", got, want)
 	}
 	if got, want := New64().Size(), 8; got != want {
-		t.Fatalf("Digest64.Size = %d, want %d", got, want)
+		t.Fatalf("Hash64.Size = %d, want %d", got, want)
 	}
 	if got, want := New128().Size(), 16; got != want {
-		t.Fatalf("Digest128.Size = %d, want %d", got, want)
+		t.Fatalf("Hash128.Size = %d, want %d", got, want)
 	}
 	if got, want := New64().BlockSize(), _stripe; got != want {
-		t.Fatalf("Digest64.BlockSize = %d, want %d", got, want)
+		t.Fatalf("Hash64.BlockSize = %d, want %d", got, want)
 	}
 	if got, want := New128().BlockSize(), _stripe; got != want {
-		t.Fatalf("Digest128.BlockSize = %d, want %d", got, want)
+		t.Fatalf("Hash128.BlockSize = %d, want %d", got, want)
 	}
 }
 
-func BenchmarkDigest64Chunked(b *testing.B) {
+func BenchmarkHash64Chunked(b *testing.B) {
 	buf := make([]byte, chunkedWriteSize)
 	fillDigestTestData(buf)
 
 	for _, prefix := range []int{1, _stripe, _block + 1} {
 		b.Run(fmt.Sprintf("prefix-%d", prefix), func(b *testing.B) {
 			run := func(b *testing.B) {
-				benchmarkDigest64Chunked(b, buf, prefix)
+				benchmarkHash64Chunked(b, buf, prefix)
 			}
 
 			b.Run("go", func(b *testing.B) {
@@ -288,7 +310,7 @@ func BenchmarkDigest64Chunked(b *testing.B) {
 	}
 }
 
-func benchmarkDigest64Chunked(
+func benchmarkHash64Chunked(
 	b *testing.B,
 	buf []byte,
 	prefix int,

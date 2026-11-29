@@ -6,8 +6,8 @@ import (
 	"unsafe"
 )
 
-// Digest64 implements the hash.Hash interface.
-type Digest64 struct {
+// Hash64 implements the hash.Hash interface.
+type Hash64 struct {
 	acc  [8]u64
 	blk  u64
 	len  u64
@@ -17,31 +17,25 @@ type Digest64 struct {
 }
 
 var (
-	_ hash.Hash = (*Digest64)(nil)
+	_ hash.Hash = (*Hash64)(nil)
 )
 
-// New64 returns a new Digest64 that implements the hash.Hash interface.
-func New64() *Digest64 {
-	return new(Digest64)
+// New64 returns a new Hash64 that implements the hash.Hash interface.
+func New64() *Hash64 {
+	return new(Hash64)
 }
 
-// NewSeed64 returns a new Digest64 that implements the hash.Hash interface.
-func NewSeed64(seed uint64) *Digest64 {
-	var h Digest64
-	h.Reset()
-	h.seed = seed
-	h.key = key
-
-	// Only initiate once, not on reset.
-	if seed != 0 {
-		h.key = ptr(&[secretSize]byte{})
-		initSecret(h.key, seed)
-	}
+// NewSeed64 returns a new Hash64 that implements the hash.Hash interface.
+func NewSeed64(seed uint64) *Hash64 {
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], seed)
+	var h Hash64
+	h.Seed(b[:])
 	return &h
 }
 
 // Reset resets the Hash to its initial state.
-func (h *Digest64) Reset() {
+func (h *Hash64) Reset() {
 	h.acc = [8]u64{
 		prime32_3, prime64_1, prime64_2, prime64_3,
 		prime64_4, prime32_2, prime64_5, prime32_1,
@@ -52,7 +46,14 @@ func (h *Digest64) Reset() {
 
 // Seed will reset the hash and set a new seed.
 // This will change the original state used by Reset.
-func (h *Digest64) Seed(seed uint64) {
+//
+// Seed expects b to hold exactly 8 bytes, the size of a uint64 seed, and
+// decodes it as a big-endian value. It panics if len(b) != 8.
+func (h *Hash64) Seed(b []byte) {
+	if len(b) != 8 {
+		panic("xxh3: Hash64.Seed requires an 8-byte seed")
+	}
+	seed := binary.BigEndian.Uint64(b)
 	h.Reset()
 	// Set key if not set before.
 	if h.seed == 0 && seed != 0 {
@@ -71,14 +72,14 @@ func (h *Digest64) Seed(seed uint64) {
 // The Write method will accept any amount of data, but
 // it may operate more efficiently if all writes are a
 // multiple of the block size.
-func (h *Digest64) BlockSize() int { return _stripe }
+func (h *Hash64) BlockSize() int { return _stripe }
 
 // Size returns the number of bytes Sum will return.
-func (h *Digest64) Size() int { return 8 }
+func (h *Hash64) Size() int { return 8 }
 
 // Sum appends the current hash to b and returns the resulting slice.
 // It does not change the underlying hash state.
-func (h *Digest64) Sum(b []byte) []byte {
+func (h *Hash64) Sum(b []byte) []byte {
 	var tmp [8]byte
 	binary.BigEndian.PutUint64(tmp[:], h.sum64())
 	return append(b, tmp[:]...)
@@ -86,17 +87,17 @@ func (h *Digest64) Sum(b []byte) []byte {
 
 // Write adds more data to the running hash.
 // It never returns an error.
-func (h *Digest64) Write(buf []byte) (int, error) {
+func (h *Hash64) Write(buf []byte) (int, error) {
 	h.update(buf)
 	return len(buf), nil
 }
 
-func (h *Digest64) update(buf []byte) {
+func (h *Hash64) update(buf []byte) {
 	// relies on the data pointer being the first word in the string header
 	h.updateString(*(*string)(ptr(&buf)))
 }
 
-func (h *Digest64) updateString(buf string) {
+func (h *Hash64) updateString(buf string) {
 	if h.key == nil {
 		h.key = key
 		h.Reset()
@@ -188,7 +189,7 @@ func accumBlocks(acc *[8]u64, data, key ptr, n u64) {
 }
 
 // sum64 returns the 64-bit hash of the written data.
-func (h *Digest64) sum64() uint64 {
+func (h *Hash64) sum64() uint64 {
 	if h.key == nil {
 		h.key = key
 		h.Reset()
@@ -240,7 +241,7 @@ func (h *Digest64) sum64() uint64 {
 }
 
 // sum128 returns the 128-bit hash of the written data.
-func (h *Digest64) sum128() u128 {
+func (h *Hash64) sum128() u128 {
 	if h.key == nil {
 		h.key = key
 		h.Reset()

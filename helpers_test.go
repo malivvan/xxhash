@@ -3,18 +3,25 @@ package xxh3
 import "encoding/binary"
 
 // sum64Of returns the big-endian 64-bit digest produced by d.Sum.
-func sum64Of(d *Digest64) uint64 {
+func sum64Of(d *Hash64) uint64 {
 	return binary.BigEndian.Uint64(d.Sum(nil))
 }
 
 // sum128Of returns the big-endian 128-bit digest produced by d.Sum.
-func sum128Of(d *Digest128) u128 {
+func sum128Of(d *Hash128) u128 {
 	var b [16]byte
 	copy(b[:], d.Sum(nil))
 	return u128{
 		Hi: binary.BigEndian.Uint64(b[:8]),
 		Lo: binary.BigEndian.Uint64(b[8:]),
 	}
+}
+
+// seedBytes encodes seed the way Hash64.Seed and Hash128.Seed expect it.
+func seedBytes(seed uint64) []byte {
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], seed)
+	return b[:]
 }
 
 func hash64Of(b []byte) uint64 {
