@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
+	"runtime"
 	"testing"
 )
 
@@ -4764,8 +4765,9 @@ func TestDetectX86Features(t *testing.T) {
 	}
 	xgetbvFn = func() (uint32, uint32) { return 0xE6, 0 }
 	got = detectX86Features()
-	if !got.sse41 || !got.avx2 || !got.avx512 {
-		t.Fatalf("avx512: got %+v", got)
+	wantAVX512 := runtime.GOOS != "darwin" // AVX512 is disabled on Darwin.
+	if !got.sse41 || !got.avx2 || got.avx512 != wantAVX512 {
+		t.Fatalf("avx512: got %+v, want avx512=%v", got, wantAVX512)
 	}
 
 	// OSXSAVE without AVX must not call xgetbv.
