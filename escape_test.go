@@ -7,41 +7,37 @@ import (
 )
 
 func TestEscapes(t *testing.T) {
+	var buf [8]byte
+
 	cases := []struct {
 		name string
 		fn   func()
 	}{
-		{"Hash", func() {
-			var buf [8]byte
-			_ = Hash(buf[:])
+		{"Digest64.Write", func() {
+			var d Digest64
+			_, _ = d.Write(buf[:])
 		}},
-		{"Hash128", func() {
-			var buf [8]byte
-			_ = Hash128(buf[:])
+		{"Digest64.WriteString", func() {
+			var d Digest64
+			_, _ = d.WriteString("12345678")
 		}},
-		{"HashString", func() {
-			var buf [8]byte
-			_ = HashString(string(buf[:]))
+		{"Digest64.Sum", func() {
+			var d Digest64
+			var out [8]byte
+			_ = d.Sum(out[:0])
 		}},
-		{"HashString128", func() {
-			var buf [8]byte
-			_ = HashString128(string(buf[:]))
+		{"Digest128.Write", func() {
+			var d Digest128
+			_, _ = d.Write(buf[:])
 		}},
-		{"HashSeed", func() {
-			var buf [8]byte
-			_ = HashSeed(buf[:], 1)
+		{"Digest128.WriteString", func() {
+			var d Digest128
+			_, _ = d.WriteString("12345678")
 		}},
-		{"Hash128Seed", func() {
-			var buf [8]byte
-			_ = Hash128Seed(buf[:], 1)
-		}},
-		{"HashStringSeed", func() {
-			var buf [8]byte
-			_ = HashStringSeed(string(buf[:]), 1)
-		}},
-		{"HashString128Seed", func() {
-			var buf [8]byte
-			_ = HashString128Seed(string(buf[:]), 1)
+		{"Digest128.Sum", func() {
+			var d Digest128
+			var out [16]byte
+			_ = d.Sum(out[:0])
 		}},
 	}
 

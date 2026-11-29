@@ -6,26 +6,33 @@ import (
 	"testing"
 )
 
-func BenchmarkFixed128(b *testing.B) {
+func BenchmarkDigest64Fixed(b *testing.B) {
 	r := func(i int) {
 		bench := func(b *testing.B) {
-			var acc Uint128
-			d := string(make([]byte, i))
+			data := string(make([]byte, i))
 			b.Run("default", func(b *testing.B) {
+				d := New64()
+				var out [8]byte
 				b.SetBytes(int64(i))
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
-					acc = HashString128(d)
+					d.Reset()
+					d.WriteString(data)
+					_ = d.Sum(out[:0])
 				}
-				runtime.KeepAlive(acc)
+				runtime.KeepAlive(out)
 			})
 			b.Run("seed", func(b *testing.B) {
+				d := NewSeed64(42)
+				var out [8]byte
 				b.SetBytes(int64(i))
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
-					acc = HashString128Seed(d, 42)
+					d.Reset()
+					d.WriteString(data)
+					_ = d.Sum(out[:0])
 				}
-				runtime.KeepAlive(acc)
+				runtime.KeepAlive(out)
 			})
 		}
 
@@ -43,6 +50,7 @@ func BenchmarkFixed128(b *testing.B) {
 
 		withGeneric(func() { b.Run(fmt.Sprintf("%d", i), bench) })
 	}
+
 	r(0)
 	r(1)
 	r(2)

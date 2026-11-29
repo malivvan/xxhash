@@ -2,17 +2,6 @@ package xxh3
 
 import "math/bits"
 
-// HashSeed returns the hash of the byte slice with given seed.
-func HashSeed(b []byte, seed uint64) uint64 {
-	return hashAnySeed(*(*str)(ptr(&b)), seed)
-
-}
-
-// HashStringSeed returns the hash of the string slice with given seed.
-func HashStringSeed(s string, seed uint64) uint64 {
-	return hashAnySeed(*(*str)(ptr(&s)), seed)
-}
-
 func hashAnySeed(s str, seed uint64) (acc u64) {
 	p, l := s.p, s.l
 

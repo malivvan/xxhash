@@ -10,20 +10,26 @@ func TestVectorCompat(t *testing.T) {
 			b[i] = byte(i)
 		}
 
-		var avx512Sum, avx2Sum, sse2Sum, genericSum uint64
+		var sums64 [4]uint64
+		var sums128 [4]u128
 
-		withAVX512(func() { avx512Sum = Hash(b) })
-		withAVX2(func() { avx2Sum = Hash(b) })
-		withSSE2(func() { sse2Sum = Hash(b) })
-		withGeneric(func() { genericSum = Hash(b) })
+		withAVX512(func() { sums64[0], sums128[0] = hash64Of(b), hash128Of(b) })
+		withAVX2(func() { sums64[1], sums128[1] = hash64Of(b), hash128Of(b) })
+		withSSE2(func() { sums64[2], sums128[2] = hash64Of(b), hash128Of(b) })
+		withGeneric(func() { sums64[3], sums128[3] = hash64Of(b), hash128Of(b) })
 
-		if avx2Sum != sse2Sum || avx2Sum != genericSum || sse2Sum != genericSum || avx512Sum != genericSum {
-			t.Errorf("data  : %d", len(b))
-			t.Errorf("avx512: %016x", avx512Sum)
-			t.Errorf("avx2  : %016x", avx2Sum)
-			t.Errorf("sse2  : %016x", sse2Sum)
-			t.Errorf("scalar: %016x", genericSum)
-			t.FailNow()
+		for i := 1; i < len(sums64); i++ {
+			if sums64[i] != sums64[0] {
+				t.Errorf("data  : %d", len(b))
+				t.Errorf("64 bit: %016x != %016x", sums64[i], sums64[0])
+				t.FailNow()
+			}
+			if sums128[i] != sums128[0] {
+				t.Errorf("data  : %d", len(b))
+				t.Errorf("128 bit: %016x%016x != %016x%016x",
+					sums128[i].Hi, sums128[i].Lo, sums128[0].Hi, sums128[0].Lo)
+				t.FailNow()
+			}
 		}
 	}
 

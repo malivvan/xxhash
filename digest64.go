@@ -6,8 +6,8 @@ import (
 	"unsafe"
 )
 
-// Hasher implements the hash.Hash interface
-type Hasher struct {
+// Digest64 implements the hash.Hash interface.
+type Digest64 struct {
 	acc  [8]u64
 	blk  u64
 	len  u64
@@ -17,18 +17,17 @@ type Hasher struct {
 }
 
 var (
-	_ hash.Hash   = (*Hasher)(nil)
-	_ hash.Hash64 = (*Hasher)(nil)
+	_ hash.Hash = (*Digest64)(nil)
 )
 
-// New returns a new Hasher that implements the hash.Hash interface.
-func New() *Hasher {
-	return new(Hasher)
+// New64 returns a new Digest64 that implements the hash.Hash interface.
+func New64() *Digest64 {
+	return new(Digest64)
 }
 
-// NewSeed returns a new Hasher that implements the hash.Hash interface.
-func NewSeed(seed uint64) *Hasher {
-	var h Hasher
+// NewSeed64 returns a new Digest64 that implements the hash.Hash interface.
+func NewSeed64(seed uint64) *Digest64 {
+	var h Digest64
 	h.Reset()
 	h.seed = seed
 	h.key = key
@@ -42,7 +41,7 @@ func NewSeed(seed uint64) *Hasher {
 }
 
 // Reset resets the Hash to its initial state.
-func (h *Hasher) Reset() {
+func (h *Digest64) Reset() {
 	h.acc = [8]u64{
 		prime32_3, prime64_1, prime64_2, prime64_3,
 		prime64_4, prime32_2, prime64_5, prime32_1,
@@ -51,9 +50,9 @@ func (h *Hasher) Reset() {
 	h.len = 0
 }
 
-// ResetSeed will reset the hash and set a new seed.
+// Seed will reset the hash and set a new seed.
 // This will change the original state used by Reset.
-func (h *Hasher) ResetSeed(seed uint64) {
+func (h *Digest64) Seed(seed uint64) {
 	h.Reset()
 	// Set key if not set before.
 	if h.seed == 0 && seed != 0 {
@@ -72,39 +71,39 @@ func (h *Hasher) ResetSeed(seed uint64) {
 // The Write method will accept any amount of data, but
 // it may operate more efficiently if all writes are a
 // multiple of the block size.
-func (h *Hasher) BlockSize() int { return _stripe }
+func (h *Digest64) BlockSize() int { return _stripe }
 
 // Size returns the number of bytes Sum will return.
-func (h *Hasher) Size() int { return 8 }
+func (h *Digest64) Size() int { return 8 }
 
 // Sum appends the current hash to b and returns the resulting slice.
 // It does not change the underlying hash state.
-func (h *Hasher) Sum(b []byte) []byte {
+func (h *Digest64) Sum(b []byte) []byte {
 	var tmp [8]byte
-	binary.BigEndian.PutUint64(tmp[:], h.Sum64())
+	binary.BigEndian.PutUint64(tmp[:], h.sum64())
 	return append(b, tmp[:]...)
 }
 
 // Write adds more data to the running hash.
 // It never returns an error.
-func (h *Hasher) Write(buf []byte) (int, error) {
+func (h *Digest64) Write(buf []byte) (int, error) {
 	h.update(buf)
 	return len(buf), nil
 }
 
 // WriteString adds more data to the running hash.
 // It never returns an error.
-func (h *Hasher) WriteString(buf string) (int, error) {
+func (h *Digest64) WriteString(buf string) (int, error) {
 	h.updateString(buf)
 	return len(buf), nil
 }
 
-func (h *Hasher) update(buf []byte) {
+func (h *Digest64) update(buf []byte) {
 	// relies on the data pointer being the first word in the string header
 	h.updateString(*(*string)(ptr(&buf)))
 }
 
-func (h *Hasher) updateString(buf string) {
+func (h *Digest64) updateString(buf string) {
 	if h.key == nil {
 		h.key = key
 		h.Reset()
@@ -195,8 +194,8 @@ func accumBlocks(acc *[8]u64, data, key ptr, n u64) {
 	}
 }
 
-// Sum64 returns the 64-bit hash of the written data.
-func (h *Hasher) Sum64() uint64 {
+// sum64 returns the 64-bit hash of the written data.
+func (h *Digest64) sum64() uint64 {
 	if h.key == nil {
 		h.key = key
 		h.Reset()
@@ -204,10 +203,10 @@ func (h *Hasher) Sum64() uint64 {
 
 	if h.blk == 0 {
 		if h.seed == 0 {
-			return Hash(h.buf[:h.len])
+			return hashAny(str{p: ptr(&h.buf[0]), l: uint(h.len)})
 		}
 		if h.len <= 240 {
-			return HashSeed(h.buf[:h.len], h.seed)
+			return hashAnySeed(str{p: ptr(&h.buf[0]), l: uint(h.len)}, h.seed)
 		}
 	}
 
@@ -248,7 +247,7 @@ func (h *Hasher) Sum64() uint64 {
 }
 
 // Sum128 returns the 128-bit hash of the written data.
-func (h *Hasher) Sum128() Uint128 {
+func (h *Digest64) Sum128() Uint128 {
 	if h.key == nil {
 		h.key = key
 		h.Reset()

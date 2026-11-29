@@ -2,16 +2,6 @@ package xxh3
 
 import "math/bits"
 
-// Hash returns the hash of the byte slice.
-func Hash(b []byte) uint64 {
-	return hashAny(*(*str)(ptr(&b)))
-}
-
-// Hash returns the hash of the string slice.
-func HashString(s string) uint64 {
-	return hashAny(*(*str)(ptr(&s)))
-}
-
 func hashAny(s str) (acc u64) {
 	p, l := s.p, s.l
 

@@ -10,21 +10,21 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 		for i, exp := range testVecs64 {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
-				if got := Hash(buf[:i]); got != exp {
+				if got := hash64Of(buf[:i]); got != exp {
 					t.Fatalf("Hash: % -4d: %016x != %016x", i, got, exp)
 				}
-				if got := HashString(string(buf[:i])); got != exp {
+				if got := hash64OfString(string(buf[:i])); got != exp {
 					t.Fatalf("HashString: % -4d: %016x != %016x", i, got, exp)
 				}
-				h := New()
-				h.Write(buf[:i])
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x", i, got, exp)
+				d := New64()
+				d.Write(buf[:i])
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.WriteString: % -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -34,26 +34,26 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 		}
 	})
 	t.Run("seed", func(t *testing.T) {
-		buf := make([]byte, len(testVecs64))
+		buf := make([]byte, len(testVecs64Seed))
 		for i, exp := range testVecs64Seed {
 			buf[i] = byte((i + 1) % 251)
-			seed := Hash(buf[:i])
+			seed := hash64Of(buf[:i])
 			check := func() {
-				if got := HashSeed(buf[:i], seed); got != exp {
+				if got := hash64OfSeed(buf[:i], seed); got != exp {
 					t.Fatalf("HashSeed:% -4d: %016x != %016x", i, got, exp)
 				}
-				if got := HashStringSeed(string(buf[:i]), seed); got != exp {
+				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
 					t.Fatalf("HashStringSeed: % -4d: %016x != %016x", i, got, exp)
 				}
-				h := NewSeed(seed)
-				h.Write(buf[:i])
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x (Sum: %016x) ", i, got, exp, HashSeed(buf[:i], seed))
+				d := NewSeed64(seed)
+				d.Write(buf[:i])
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.WriteString:% -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -69,25 +69,25 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 		for i, exp := range testVecs64 {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
-				if got := Hash(buf[:i]); got != exp {
+				if got := hash64Of(buf[:i]); got != exp {
 					t.Fatalf("Hash: % -4d: %016x != %016x", i, got, exp)
 				}
-				if got := HashString(string(buf[:i])); got != exp {
+				if got := hash64OfString(string(buf[:i])); got != exp {
 					t.Fatalf("HashString: % -4d: %016x != %016x", i, got, exp)
 				}
-				h := New()
+				d := New64()
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					h.Write(tmp[:])
+					d.Write(tmp[:])
 				}
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x", i, got, exp)
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.WriteString: % -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -96,31 +96,31 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 			withAVX512(check)
 		}
 	})
-	t.Run("seed", func(t *testing.T) {
-		buf := make([]byte, len(testVecs64))
+	t.Run("seed-1b", func(t *testing.T) {
+		buf := make([]byte, len(testVecs64Seed))
 		for i, exp := range testVecs64Seed {
 			buf[i] = byte((i + 1) % 251)
-			seed := Hash(buf[:i])
+			seed := hash64Of(buf[:i])
 			check := func() {
-				if got := HashSeed(buf[:i], seed); got != exp {
+				if got := hash64OfSeed(buf[:i], seed); got != exp {
 					t.Fatalf("HashSeed:% -4d: %016x != %016x", i, got, exp)
 				}
-				if got := HashStringSeed(string(buf[:i]), seed); got != exp {
+				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
 					t.Fatalf("HashStringSeed: % -4d: %016x != %016x", i, got, exp)
 				}
-				h := NewSeed(seed)
+				d := NewSeed64(seed)
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					h.Write(tmp[:])
+					d.Write(tmp[:])
 				}
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x (Sum: %016x) ", i, got, exp, HashSeed(buf[:i], seed))
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum64(); got != exp {
-					t.Fatalf("Hasher.WriteString:% -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum64Of(d); got != exp {
+					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -129,7 +129,6 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 			withAVX512(check)
 		}
 	})
-
 }
 
 func TestCompatWithC_XXH3_128bits(t *testing.T) {
@@ -138,21 +137,25 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 		for i, exp := range testVecs128 {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
-				if got := Hash128(buf[:i]); got != exp {
-					t.Errorf("Hash128: % -4d: %016x != %016x", i, got, exp)
+				if got := hash128Of(buf[:i]); got != exp {
+					t.Errorf("Hash128: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				if got := HashString128(string(buf[:i])); got != exp {
-					t.Errorf("HashString128: % -4d: %016x != %016x", i, got, exp)
+				if got := hash128OfString(string(buf[:i])); got != exp {
+					t.Errorf("HashString128: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h := New()
-				h.Write(buf[:i])
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x", i, got, exp)
+				d := New128()
+				d.Write(buf[:i])
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.WriteString: % -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
 			withGeneric(check)
@@ -161,28 +164,31 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 		}
 	})
 	t.Run("seed", func(t *testing.T) {
-		buf := make([]byte, len(testVecs128))
+		buf := make([]byte, len(testVecs128Seed))
 		for i, x := range testVecs128Seed {
 			buf[i] = byte((i + 1) % 251)
-			seed := Hash(buf[:i])
-			exp := Uint128{Hi: x[0], Lo: x[1]}
+			seed := hash64Of(buf[:i])
+			exp := u128{Hi: x[0], Lo: x[1]}
 			check := func() {
-				if got := Hash128Seed(buf[:i], seed); got != exp {
-					t.Fatalf("Hash128Seed: % -4d: %016x != %016x", i, got, exp)
-					return
+				if got := hash128OfSeed(buf[:i], seed); got != exp {
+					t.Fatalf("Hash128Seed: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				if got := HashString128Seed(string(buf[:i]), seed); got != exp {
-					t.Fatalf("HashString128Seed: % -4d: %016x != %016x", i, got, exp)
+				if got := hash128OfSeedString(string(buf[:i]), seed); got != exp {
+					t.Fatalf("HashString128Seed: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h := NewSeed(seed)
-				h.Write(buf[:i])
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x", i, got, exp)
+				d := NewSeed128(seed)
+				d.Write(buf[:i])
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.WriteString: % -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
 			withGeneric(check)
@@ -196,25 +202,29 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 		for i, exp := range testVecs128 {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
-				if got := Hash128(buf[:i]); got != exp {
-					t.Errorf("Hash128: % -4d: %016x != %016x", i, got, exp)
+				if got := hash128Of(buf[:i]); got != exp {
+					t.Errorf("Hash128: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				if got := HashString128(string(buf[:i])); got != exp {
-					t.Errorf("HashString128: % -4d: %016x != %016x", i, got, exp)
+				if got := hash128OfString(string(buf[:i])); got != exp {
+					t.Errorf("HashString128: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h := New()
+				d := New128()
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					h.Write(tmp[:])
+					d.Write(tmp[:])
 				}
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x", i, got, exp)
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.WriteString: % -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
 			withGeneric(check)
@@ -223,32 +233,35 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 		}
 	})
 	t.Run("seed-1b", func(t *testing.T) {
-		buf := make([]byte, len(testVecs128))
+		buf := make([]byte, len(testVecs128Seed))
 		for i, x := range testVecs128Seed {
 			buf[i] = byte((i + 1) % 251)
-			seed := Hash(buf[:i])
-			exp := Uint128{Hi: x[0], Lo: x[1]}
+			seed := hash64Of(buf[:i])
+			exp := u128{Hi: x[0], Lo: x[1]}
 			check := func() {
-				if got := Hash128Seed(buf[:i], seed); got != exp {
-					t.Fatalf("Hash128Seed: % -4d: %016x != %016x", i, got, exp)
-					return
+				if got := hash128OfSeed(buf[:i], seed); got != exp {
+					t.Fatalf("Hash128Seed: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				if got := HashString128Seed(string(buf[:i]), seed); got != exp {
-					t.Fatalf("HashString128Seed: % -4d: %016x != %016x", i, got, exp)
+				if got := hash128OfSeedString(string(buf[:i]), seed); got != exp {
+					t.Fatalf("HashString128Seed: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h := NewSeed(seed)
+				d := NewSeed128(seed)
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					h.Write(tmp[:])
+					d.Write(tmp[:])
 				}
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.Write: % -4d: %016x != %016x", i, got, exp)
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				h.Reset()
-				h.WriteString(string(buf[:i]))
-				if got := h.Sum128(); got != exp {
-					t.Fatalf("Hasher.WriteString: % -4d: %016x != %016x", i, got, exp)
+				d.Reset()
+				d.WriteString(string(buf[:i]))
+				if got := sum128Of(d); got != exp {
+					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
+						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
 			withGeneric(check)
@@ -2313,7 +2326,7 @@ var testVecs64Seed = []uint64{
 	0x18487cf3191156f6, 0x50a4de7dd00d14ff, 0x8f9c232a482aa2f9, 0xb26968b6d9cc3c8d,
 }
 
-var testVecs128 = []Uint128{
+var testVecs128 = []u128{
 	{0x99aa06d3014798d8, 0x6001c324468d497f}, {0x51025a4491835505, 0xe12ef9d2eb86ceeb}, {0xd2f0f9428898845f, 0x8130b77ddef5807}, {0xac77eb88cbc4b8d4, 0xebce9b7632ae733b},
 	{0x49a04899597a3567, 0x537653a0d9955b86}, {0x13d8ee1d6dd32c9c, 0x244bd8eab1d14be3}, {0x866737830f560dbf, 0x3e1f439d2d785f44}, {0x5e67c8f595be43d, 0x64ca9aebb40de093},
 	{0x2ab463fddb09a0b8, 0x3e8675c57268fb02}, {0xe338e616502be361, 0x3c4087b7dea54fc0}, {0x289513e9dde6fa9d, 0xfd5eafb4f6470a0d}, {0x306ca7144728e0af, 0xb9f8c76fd7f942a9},
