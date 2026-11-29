@@ -24,6 +24,37 @@ func seedBytes(seed uint64) []byte {
 	return b[:]
 }
 
+// seedBytes32 encodes seed the way Hash32.Seed expects it.
+func seedBytes32(seed uint32) []byte {
+	var b [4]byte
+	binary.BigEndian.PutUint32(b[:], seed)
+	return b[:]
+}
+
+// sum32Of returns the big-endian 32-bit digest produced by d.Sum.
+func sum32Of(d *Hash32) uint32 {
+	return binary.BigEndian.Uint32(d.Sum(nil))
+}
+
+// sum256Of returns the 32-byte digest produced by d.Sum.
+func sum256Of(d *Hash256) [hash256Size]byte {
+	var out [hash256Size]byte
+	copy(out[:], d.Sum(nil))
+	return out
+}
+
+func hash32Of(b []byte) uint32 {
+	d := New32()
+	d.Write(b)
+	return sum32Of(d)
+}
+
+func hash32OfSeed(b []byte, seed uint32) uint32 {
+	d := NewSeed32(seed)
+	d.Write(b)
+	return sum32Of(d)
+}
+
 func hash64Of(b []byte) uint64 {
 	d := New64()
 	d.Write(b)

@@ -1,0 +1,29 @@
+// Copyright (c) 2017 Minio Inc. All rights reserved.
+// Use of this source code is governed by a license that can be
+// found in the LICENSE file.
+
+//go:build noasm || (!amd64 && !arm64 && !ppc64le)
+// +build noasm !amd64,!arm64,!ppc64le
+
+package xxh3
+
+var (
+	useSSE4 = false
+	useAVX2 = false
+	useNEON = false
+	useSVE  = false
+	useSVE2 = false
+	useVMX  = false
+)
+
+func highwayInitialize(state *[16]uint64, k []byte) {
+	initializeGeneric(state, k)
+}
+
+func highwayUpdate(state *[16]uint64, msg []byte) {
+	updateGeneric(state, msg)
+}
+
+func highwayFinalize(out []byte, state *[16]uint64) {
+	finalizeGeneric(out, state)
+}

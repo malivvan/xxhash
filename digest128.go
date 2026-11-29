@@ -13,6 +13,7 @@ type Hash128 struct {
 
 var (
 	_ hash.Hash = (*Hash128)(nil)
+	_ Hash      = (*Hash128)(nil)
 )
 
 // New128 returns a new 128 bit Hash128 that implements the hash.Hash interface.

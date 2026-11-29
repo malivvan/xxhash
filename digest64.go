@@ -18,6 +18,7 @@ type Hash64 struct {
 
 var (
 	_ hash.Hash = (*Hash64)(nil)
+	_ Hash      = (*Hash64)(nil)
 )
 
 // New64 returns a new Hash64 that implements the hash.Hash interface.
