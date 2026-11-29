@@ -69,7 +69,7 @@ jobs:
           - { goos: linux, goarch: 386, go386: softfloat }
           - { goos: linux, goarch: amd64 }
           - { goos: linux, goarch: arm64 }
-          - { goos: linux, goarch: ppc64le }
+          - { goos: linux, goarch: arm }
           - { goos: darwin, goarch: amd64 }
           - { goos: darwin, goarch: arm64 }
           - { goos: windows, goarch: amd64 }
