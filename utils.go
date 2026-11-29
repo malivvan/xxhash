@@ -1,34 +1,18 @@
-package xxh3
+package xxhash
 
 import (
 	"encoding/binary"
+	"hash"
 	"math/bits"
 	"unsafe"
 )
 
 type Hash interface {
-	// Write (via the embedded io.Writer interface) adds more data to the running hash.
-	// It never returns an error.
-	Write(p []byte) (n int, err error)
-
-	// Sum appends the current hash to b and returns the resulting slice.
-	// It does not change the underlying hash state.
-	Sum(b []byte) []byte
-
-	// Reset resets the Hash to its initial state.
-	Reset()
-
-	// Size returns the number of bytes Sum will return.
-	Size() int
+	// Hash returns the hash of the byte slice.
+	hash.Hash
 
 	// Seed resets the hash and sets a new seed from an 8-byte big-endian value.
 	Seed(b []byte)
-
-	// BlockSize returns the hash's underlying block size.
-	// The Write method must be able to accept any amount
-	// of data, but it may operate more efficiently if all writes
-	// are a multiple of the block size.
-	BlockSize() int
 }
 
 // u128 is a 128 bit value.

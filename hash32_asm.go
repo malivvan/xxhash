@@ -1,4 +1,4 @@
-package xxh3
+package xxhash
 
 import "encoding/binary"
 

@@ -1,9 +1,119 @@
-package xxh3
+package xxhash
 
 import (
+	"encoding/binary"
+	"fmt"
 	"testing"
+
+	"github.com/zeebo/assert"
 )
 
+// sum64Of returns the big-endian 64-bit digest produced by d.Sum.
+func sum64Of(d *Hash64) uint64 {
+	return binary.BigEndian.Uint64(d.Sum(nil))
+}
+
+// sum128Of returns the big-endian 128-bit digest produced by d.Sum.
+func sum128Of(d *Hash128) u128 {
+	var b [16]byte
+	copy(b[:], d.Sum(nil))
+	return u128{
+		Hi: binary.BigEndian.Uint64(b[:8]),
+		Lo: binary.BigEndian.Uint64(b[8:]),
+	}
+}
+
+// seedBytes encodes seed the way Hash64.Seed and Hash128.Seed expect it.
+func seedBytes(seed uint64) []byte {
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], seed)
+	return b[:]
+}
+
+// seedBytes32 encodes seed the way Hash32.Seed expects it.
+func seedBytes32(seed uint32) []byte {
+	var b [4]byte
+	binary.BigEndian.PutUint32(b[:], seed)
+	return b[:]
+}
+
+// sum32Of returns the big-endian 32-bit digest produced by d.Sum.
+func sum32Of(d *Hash32) uint32 {
+	return binary.BigEndian.Uint32(d.Sum(nil))
+}
+
+// sum256Of returns the 32-byte digest produced by d.Sum.
+func sum256Of(d *Hash256) [hash256Size]byte {
+	var out [hash256Size]byte
+	copy(out[:], d.Sum(nil))
+	return out
+}
+
+func newSeed32(seed uint32) *Hash32 { return NewSeed32(seedBytes32(seed)) }
+
+func newSeed64(seed uint64) *Hash64 { return NewSeed64(seedBytes(seed)) }
+
+func newSeed128(seed uint64) *Hash128 { return NewSeed128(seedBytes(seed)) }
+
+func hash32Of(b []byte) uint32 {
+	d := New32()
+	d.Write(b)
+	return sum32Of(d)
+}
+
+func hash32OfSeed(b []byte, seed uint32) uint32 {
+	d := NewSeed32(seedBytes32(seed))
+	d.Write(b)
+	return sum32Of(d)
+}
+
+func hash64Of(b []byte) uint64 {
+	d := New64()
+	d.Write(b)
+	return sum64Of(d)
+}
+
+func hash64OfString(s string) uint64 {
+	d := New64()
+	d.Write([]byte(s))
+	return sum64Of(d)
+}
+
+func hash64OfSeed(b []byte, seed uint64) uint64 {
+	d := NewSeed64(seedBytes(seed))
+	d.Write(b)
+	return sum64Of(d)
+}
+
+func hash64OfSeedString(s string, seed uint64) uint64 {
+	d := NewSeed64(seedBytes(seed))
+	d.Write([]byte(s))
+	return sum64Of(d)
+}
+
+func hash128Of(b []byte) u128 {
+	d := New128()
+	d.Write(b)
+	return sum128Of(d)
+}
+
+func hash128OfString(s string) u128 {
+	d := New128()
+	d.Write([]byte(s))
+	return sum128Of(d)
+}
+
+func hash128OfSeed(b []byte, seed uint64) u128 {
+	d := NewSeed128(seedBytes(seed))
+	d.Write(b)
+	return sum128Of(d)
+}
+
+func hash128OfSeedString(s string, seed uint64) u128 {
+	d := NewSeed128(seedBytes(seed))
+	d.Write([]byte(s))
+	return sum128Of(d)
+}
 func TestCompatWithC_XXH3_64bits(t *testing.T) {
 	t.Run("no-seed", func(t *testing.T) {
 		buf := make([]byte, len(testVecs64))
@@ -4334,4 +4444,183 @@ var testVecs128Seed = [][2]uint64{
 	{0xacaf6a2a39799986, 0x678c35babe868e17}, {0xb6027172e29ea2e, 0x430bb31d823e636a}, {0x4a62f2d42dbe38fb, 0x29d63bd1ead91779}, {0x976bf8748f6ee24a, 0x73038df74be0add4},
 	{0x82d6a812d3b28d66, 0xfbd447e8615d241b}, {0x8e802dca098a8cf1, 0x981982659930674}, {0x4eb3b6b85a436fe9, 0x94f8c4cd06d55dc1}, {0x2070e86cd864b182, 0x7a1fc1a3b00e8770},
 	{0xfd62ac764ebf8b8c, 0x18487cf3191156f6}, {0x4eef2ea8c7b06772, 0x50a4de7dd00d14ff}, {0xb017eabefdf6bfdd, 0x8f9c232a482aa2f9}, {0x678b08c8176769dd, 0xb26968b6d9cc3c8d},
+}
+
+func TestVectorCompat(t *testing.T) {
+	check := func(b []byte) {
+		t.Helper()
+
+		for i := range b {
+			b[i] = byte(i)
+		}
+
+		var sums64 [4]uint64
+		var sums128 [4]u128
+
+		withAVX512(func() { sums64[0], sums128[0] = hash64Of(b), hash128Of(b) })
+		withAVX2(func() { sums64[1], sums128[1] = hash64Of(b), hash128Of(b) })
+		withSSE2(func() { sums64[2], sums128[2] = hash64Of(b), hash128Of(b) })
+		withGeneric(func() { sums64[3], sums128[3] = hash64Of(b), hash128Of(b) })
+
+		for i := 1; i < len(sums64); i++ {
+			if sums64[i] != sums64[0] {
+				t.Errorf("data  : %d", len(b))
+				t.Errorf("64 bit: %016x != %016x", sums64[i], sums64[0])
+				t.FailNow()
+			}
+			if sums128[i] != sums128[0] {
+				t.Errorf("data  : %d", len(b))
+				t.Errorf("128 bit: %016x%016x != %016x%016x",
+					sums128[i].Hi, sums128[i].Lo, sums128[0].Hi, sums128[0].Lo)
+				t.FailNow()
+			}
+		}
+	}
+
+	t.Logf("avx512: %v", hasAVX512)
+	t.Logf("avx2: %v", hasAVX2)
+	t.Logf("sse2: %v", hasSSE2)
+
+	for _, n := range []int{
+		0, 1,
+		63, 64, 65,
+		127, 128, 129,
+		191, 192, 193,
+		239, 240, 241,
+		255, 256, 257,
+		319, 320, 321,
+		383, 384, 385,
+		447, 448, 449,
+		511, 512, 513,
+		575, 576, 577,
+		639, 640, 641,
+		703, 704, 705,
+		767, 768, 769,
+		831, 832, 833,
+		895, 896, 897,
+		959, 960, 961,
+		1023, 1024, 1025,
+		4932, 10233, 19238,
+		30000, 32 << 10, 1 + 32<<10,
+		100 * 1024,
+		1e6, 1e7, 1e8,
+	} {
+		check(make([]byte, n))
+	}
+	// Test more extensively around avx512Switch.
+	for n := avx512Switch; n < avx512Switch+(_block*5); n++ {
+		check(make([]byte, n))
+	}
+}
+func TestDigestSeededSnapshots(t *testing.T) {
+	data := make([]byte, 1153)
+	for i := range data {
+		data[i] = byte(i*131 + 17)
+	}
+	for _, size := range []int{240, 241, 512, 1024, 1088, 1089} {
+		for _, seed := range []uint64{0, 1, 42, ^uint64(0)} {
+			t.Run(fmt.Sprintf("size-%d/seed-%d", size, seed), func(t *testing.T) {
+				check := func() {
+					want64 := hash64OfSeed(data[:size], seed)
+					d := newSeed64(seed)
+					d.Write(data[:size])
+					for snapshot := 0; snapshot < 2; snapshot++ {
+						if got := sum64Of(d); got != want64 {
+							t.Fatalf("snapshot %d Sum: %016x != %016x", snapshot, got, want64)
+						}
+					}
+					d.Write(data[size : size+64])
+					if got, want := sum64Of(d), hash64OfSeed(data[:size+64], seed); got != want {
+						t.Fatalf("after write Sum: %016x != %016x", got, want)
+					}
+
+					want128 := hash128OfSeed(data[:size], seed)
+					h := newSeed128(seed)
+					h.Write(data[:size])
+					for snapshot := 0; snapshot < 2; snapshot++ {
+						if got := sum128Of(h); got != want128 {
+							t.Fatalf("snapshot %d Sum: %016x%016x != %016x%016x",
+								snapshot, got.Hi, got.Lo, want128.Hi, want128.Lo)
+						}
+					}
+					h.Write(data[size : size+64])
+					if got, want := sum128Of(h), hash128OfSeed(data[:size+64], seed); got != want {
+						t.Fatalf("after write Sum: %016x%016x != %016x%016x",
+							got.Hi, got.Lo, want.Hi, want.Lo)
+					}
+				}
+				withGeneric(check)
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			})
+		}
+	}
+}
+func BenchmarkDigestSeededSmall(b *testing.B) {
+	for _, size := range []int{64, 240, 241, 256, 512, 1024, 1088, 1089, 4096} {
+		data := make([]byte, size)
+		for i := range data {
+			data[i] = byte(i*131 + 17)
+		}
+		for _, seed := range []uint64{0, 42} {
+			b.Run(fmt.Sprintf("%d/64/seed-%d", size, seed), func(b *testing.B) {
+				d := newSeed64(seed)
+				var out [8]byte
+				b.ReportAllocs()
+				b.SetBytes(int64(size))
+				b.ResetTimer()
+				for range b.N {
+					d.Reset()
+					d.Write(data)
+					_ = d.Sum(out[:0])
+				}
+			})
+			b.Run(fmt.Sprintf("%d/128/seed-%d", size, seed), func(b *testing.B) {
+				d := newSeed128(seed)
+				var out [16]byte
+				b.ReportAllocs()
+				b.SetBytes(int64(size))
+				b.ResetTimer()
+				for range b.N {
+					d.Reset()
+					d.Write(data)
+					_ = d.Sum(out[:0])
+				}
+			})
+		}
+	}
+}
+func TestEscapes(t *testing.T) {
+	var buf [8]byte
+
+	cases := []struct {
+		name string
+		fn   func()
+	}{
+		{"Hash64.Write", func() {
+			var d Hash64
+			_, _ = d.Write(buf[:])
+		}},
+		{"Hash64.Sum", func() {
+			var d Hash64
+			var out [8]byte
+			_ = d.Sum(out[:0])
+		}},
+		{"Hash128.Write", func() {
+			var d Hash128
+			_, _ = d.Write(buf[:])
+		}},
+		{"Hash128.Sum", func() {
+			var d Hash128
+			var out [16]byte
+			_ = d.Sum(out[:0])
+		}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			assert.Equal(t, testing.AllocsPerRun(100, c.fn), 0.0)
+		})
+	}
 }

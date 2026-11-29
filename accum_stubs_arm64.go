@@ -1,6 +1,6 @@
 //go:build arm64
 
-package xxh3
+package xxhash
 
 import "unsafe"
 

@@ -5,7 +5,7 @@
 //go:build amd64 && !gccgo && !appengine && !nacl && !noasm
 // +build amd64,!gccgo,!appengine,!nacl,!noasm
 
-package xxh3
+package xxhash
 
 import "golang.org/x/sys/cpu"
 

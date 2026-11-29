@@ -1,4 +1,4 @@
-package xxh3
+package xxhash
 
 import (
 	"fmt"
@@ -6,13 +6,13 @@ import (
 	"testing"
 )
 
-func BenchmarkHash64Fixed(b *testing.B) {
+func BenchmarkHash128Fixed(b *testing.B) {
 	r := func(i int) {
 		bench := func(b *testing.B) {
 			data := make([]byte, i)
 			b.Run("default", func(b *testing.B) {
-				d := New64()
-				var out [8]byte
+				d := New128()
+				var out [16]byte
 				b.SetBytes(int64(i))
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
@@ -23,8 +23,8 @@ func BenchmarkHash64Fixed(b *testing.B) {
 				runtime.KeepAlive(out)
 			})
 			b.Run("seed", func(b *testing.B) {
-				d := newSeed64(42)
-				var out [8]byte
+				d := newSeed128(42)
+				var out [16]byte
 				b.SetBytes(int64(i))
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {

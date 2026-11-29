@@ -1,4 +1,4 @@
-package xxh3
+package xxhash
 
 // XXH32 is derived from github.com/harsh16coder/xxhash, which is licensed
 // under the MIT License. See LICENSE.xxhash32.
@@ -64,7 +64,7 @@ func (h *Hash32) reset(seed uint32) {
 // decodes it as a big-endian value. It panics if len(b) != 4.
 func (h *Hash32) Seed(b []byte) {
 	if len(b) != 4 {
-		panic("xxh3: Hash32.Seed requires a 4-byte seed")
+		panic("xxhash: Hash32.Seed requires a 4-byte seed")
 	}
 	h.reset(binary.BigEndian.Uint32(b))
 }

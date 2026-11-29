@@ -1,8 +1,7 @@
 upstream
 *.pprof
-xxh3.test
+xxhash.test
 .vscode
 *.txt
-_compat
 *.out
 *.html

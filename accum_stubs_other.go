@@ -1,7 +1,7 @@
 //go:build !amd64 && !arm64
 // +build !amd64,!arm64
 
-package xxh3
+package xxhash
 
 import (
 	"unsafe"

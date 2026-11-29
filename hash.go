@@ -1,4 +1,4 @@
-package xxh3
+package xxhash
 
 const (
 	_stripe = 64

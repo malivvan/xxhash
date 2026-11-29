@@ -5,7 +5,7 @@
 //go:build noasm || (!amd64 && !arm64 && !ppc64le)
 // +build noasm !amd64,!arm64,!ppc64le
 
-package xxh3
+package xxhash
 
 var (
 	useSSE4 = false

@@ -1,5 +1,5 @@
 .PHONY: all vet
-all: genasm _compat
+all: genasm
 
 genasm: avo/avx.go avo/sse.go
 	cd ./avo; go generate gen.go
@@ -7,13 +7,6 @@ genasm: avo/avx.go avo/sse.go
 clean:
 	rm accum_vector_avx_amd64.s
 	rm accum_vector_sse_amd64.s
-	rm _compat
-
-upstream/xxhash.o: upstream/xxhash.h
-	( cd upstream && make )
-
-_compat: _compat.c upstream/xxhash.o
-	gcc -o _compat _compat.c ./upstream/xxhash.o
 
 vet:
 	GOOS=linux   GOARCH=386   GO386=softfloat go vet ./...

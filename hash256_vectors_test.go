@@ -1,4 +1,4 @@
-package xxh3
+package xxhash
 
 // HighwayHash is frozen, so these golden values will not change.
 var hash256Vectors = []string{

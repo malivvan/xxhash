@@ -1,4 +1,4 @@
-package xxh3
+package xxhash
 
 // HighwayHash-256 is derived from github.com/minio/highwayhash, which is
 // licensed under the Apache License 2.0. See LICENSE.highwayhash.
@@ -57,7 +57,7 @@ func (h *Hash256) Reset() {
 // uses them directly as the key. It panics if len(b) != 32.
 func (h *Hash256) Seed(b []byte) {
 	if len(b) != hash256Size {
-		panic("xxh3: Hash256.Seed requires a 32-byte key")
+		panic("xxhash: Hash256.Seed requires a 32-byte key")
 	}
 	copy(h.key[:], b)
 	h.Reset()

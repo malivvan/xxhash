@@ -5,7 +5,7 @@
 //go:build !noasm && !appengine
 // +build !noasm,!appengine
 
-package xxh3
+package xxhash
 
 import (
 	"golang.org/x/sys/cpu"

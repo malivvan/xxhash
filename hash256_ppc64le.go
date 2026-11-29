@@ -5,7 +5,7 @@
 //go:build !noasm && !appengine
 // +build !noasm,!appengine
 
-package xxh3
+package xxhash
 
 var (
 	useSSE4 = false
