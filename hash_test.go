@@ -4,8 +4,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"testing"
-
-	"github.com/zeebo/assert"
 )
 
 // sum64Of returns the big-endian 64-bit digest produced by d.Sum.
@@ -4620,7 +4618,9 @@ func TestEscapes(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Equal(t, testing.AllocsPerRun(100, c.fn), 0.0)
+			if got, want := testing.AllocsPerRun(100, c.fn), 0.0; got != want {
+				t.Fatalf("allocations = %v, want %v", got, want)
+			}
 		})
 	}
 }

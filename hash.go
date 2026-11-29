@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"hash"
 	"math/bits"
+	"os"
 	"unsafe"
 )
 
@@ -141,6 +142,29 @@ type (
 type str struct {
 	p ptr
 	l uint
+}
+
+// bitSet32 reports whether bit is set in v.
+func bitSet32(v uint32, bit uint) bool { return v&(1<<bit) != 0 }
+
+// bitSet64 reports whether bit is set in v.
+func bitSet64(v uint64, bit uint) bool { return v&(1<<bit) != 0 }
+
+// hasHWCAP reports whether the Linux arm64 HWCAP bit is set. It returns false
+// when the auxiliary vector is unavailable, for example on non-Linux hosts.
+func hasHWCAP(bit uint) bool {
+	const atHWCAP = 16
+	b, err := os.ReadFile("/proc/self/auxv")
+	if err != nil {
+		return false
+	}
+	for len(b) >= 16 {
+		if binary.LittleEndian.Uint64(b) == atHWCAP {
+			return bitSet64(binary.LittleEndian.Uint64(b[8:]), bit)
+		}
+		b = b[16:]
+	}
+	return false
 }
 
 func readU8(p ptr, o ui) uint8 {

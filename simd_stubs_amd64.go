@@ -1,16 +1,67 @@
 package xxhash
 
 import (
+	"runtime"
 	"unsafe"
-
-	"golang.org/x/sys/cpu"
 )
+
+type x86Features struct {
+	sse41  bool
+	avx2   bool
+	avx512 bool
+}
+
+var x86cpu = detectX86Features()
 
 var (
-	hasAVX2   = cpu.X86.HasAVX2
-	hasSSE2   = cpu.X86.HasSSE2 // Always true on amd64
-	hasAVX512 = cpu.X86.HasAVX512F
+	hasAVX2   = x86cpu.avx2
+	hasSSE2   = true // Always true on amd64
+	hasAVX512 = x86cpu.avx512
+	hasSSE41  = x86cpu.sse41
 )
+
+//go:noescape
+func cpuid(eaxArg, ecxArg uint32) (eax, ebx, ecx, edx uint32)
+
+//go:noescape
+func xgetbv() (eax, edx uint32)
+
+// detectX86Features is derived from golang.org/x/sys/cpu
+// (Copyright 2018 The Go Authors, BSD-style license).
+func detectX86Features() (f x86Features) {
+	maxID, _, _, _ := cpuid(0, 0)
+	if maxID < 1 {
+		return
+	}
+
+	_, _, ecx1, _ := cpuid(1, 0)
+	f.sse41 = bitSet32(ecx1, 19)
+
+	// AVX state must be enabled by the OS, otherwise using the YMM/ZMM
+	// registers faults. XGETBV is valid when OSXSAVE is set.
+	osxsave := bitSet32(ecx1, 27)
+	avx := bitSet32(ecx1, 28)
+	if !osxsave || !avx {
+		return
+	}
+	xcr0, _ := xgetbv()
+	osAVX := xcr0&0x6 == 0x6      // XMM and YMM state
+	osAVX512 := xcr0&0xE6 == 0xE6 // XMM, YMM, opmask and ZMM state
+
+	if maxID < 7 {
+		return
+	}
+	_, ebx7, _, _ := cpuid(7, 0)
+	f.avx2 = bitSet32(ebx7, 5) && osAVX
+	f.avx512 = bitSet32(ebx7, 16) && osAVX512
+
+	if runtime.GOOS == "darwin" {
+		// Darwin requires an additional kernel version and sysctl check for
+		// AVX512. Stay conservative and use AVX2 there.
+		f.avx512 = false
+	}
+	return
+}
 
 const hasNEON = false
 

@@ -7,16 +7,12 @@
 
 package xxhash
 
-import (
-	"golang.org/x/sys/cpu"
-)
-
 var (
 	useSSE4 = false
 	useAVX2 = false
-	useNEON = cpu.ARM64.HasASIMD
-	useSVE  = cpu.ARM64.HasSVE
-	useSVE2 = false // cpu.ARM64.HasSVE2 -- disable until tested on real hardware
+	useNEON = true         // ASIMD is mandatory on arm64
+	useSVE  = hasHWCAP(22) // HWCAP_SVE
+	useSVE2 = false        // disable until tested on real hardware
 	useVMX  = false
 )
 

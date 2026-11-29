@@ -7,11 +7,9 @@
 
 package xxhash
 
-import "golang.org/x/sys/cpu"
-
 var (
-	useSSE4 = cpu.X86.HasSSE41
-	useAVX2 = cpu.X86.HasAVX2
+	useSSE4 = hasSSE41
+	useAVX2 = hasAVX2
 	useNEON = false
 	useSVE  = false
 	useSVE2 = false
