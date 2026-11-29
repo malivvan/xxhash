@@ -3,6 +3,7 @@ package xxhash
 import (
 	"bytes"
 	"fmt"
+	"runtime"
 	"testing"
 )
 
@@ -122,5 +123,54 @@ func TestHash32SumLength(t *testing.T) {
 	}
 	if got, want := New32().BlockSize(), 16; got != want {
 		t.Fatalf("BlockSize = %d, want %d", got, want)
+	}
+}
+
+var hash32BenchSizes = []int{
+	0, 1, 2, 3, 4, 8, 9, 16, 17, 32, 33, 64, 65, 96, 97,
+	128, 129, 240, 241, 512, 1024, 8192, 100 * 1024,
+}
+
+func BenchmarkHash32Fixed(b *testing.B) {
+	d := New32()
+	var out [4]byte
+	for _, size := range hash32BenchSizes {
+		data := make([]byte, size)
+		for i := range data {
+			data[i] = byte(i*131 + 7)
+		}
+		b.Run(fmt.Sprintf("%d", size), func(b *testing.B) {
+			b.SetBytes(int64(size))
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				d.Reset()
+				d.Write(data)
+				_ = d.Sum(out[:0])
+			}
+			runtime.KeepAlive(out)
+		})
+	}
+}
+
+func BenchmarkHash32Seeded(b *testing.B) {
+	d := NewSeed32(seedBytes32(42))
+	var out [4]byte
+	for _, size := range hash32BenchSizes {
+		data := make([]byte, size)
+		for i := range data {
+			data[i] = byte(i*131 + 7)
+		}
+		b.Run(fmt.Sprintf("%d", size), func(b *testing.B) {
+			b.SetBytes(int64(size))
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				d.Reset()
+				d.Write(data)
+				_ = d.Sum(out[:0])
+			}
+			runtime.KeepAlive(out)
+		})
 	}
 }
