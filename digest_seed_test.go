@@ -15,7 +15,7 @@ func TestDigestSeededSnapshots(t *testing.T) {
 			t.Run(fmt.Sprintf("size-%d/seed-%d", size, seed), func(t *testing.T) {
 				check := func() {
 					want64 := hash64OfSeed(data[:size], seed)
-					d := NewSeed64(seed)
+					d := newSeed64(seed)
 					d.Write(data[:size])
 					for snapshot := 0; snapshot < 2; snapshot++ {
 						if got := sum64Of(d); got != want64 {
@@ -28,7 +28,7 @@ func TestDigestSeededSnapshots(t *testing.T) {
 					}
 
 					want128 := hash128OfSeed(data[:size], seed)
-					h := NewSeed128(seed)
+					h := newSeed128(seed)
 					h.Write(data[:size])
 					for snapshot := 0; snapshot < 2; snapshot++ {
 						if got := sum128Of(h); got != want128 {

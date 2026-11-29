@@ -27,11 +27,11 @@ func New64() *Hash64 {
 }
 
 // NewSeed64 returns a new Hash64 that implements the hash.Hash interface.
-func NewSeed64(seed uint64) *Hash64 {
-	var b [8]byte
-	binary.BigEndian.PutUint64(b[:], seed)
+// b must hold exactly 8 bytes, the size of a uint64 seed, and is decoded as a
+// big-endian value. NewSeed64 panics if len(b) != 8.
+func NewSeed64(b []byte) *Hash64 {
 	var h Hash64
-	h.Seed(b[:])
+	h.Seed(b)
 	return &h
 }
 

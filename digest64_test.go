@@ -40,7 +40,7 @@ func digestModes() []digestMode {
 func digest64Once(mode func(func()), data []byte, seed uint64) uint64 {
 	var out uint64
 	mode(func() {
-		d := NewSeed64(seed)
+		d := newSeed64(seed)
 		d.Write(data)
 		out = sum64Of(d)
 	})
@@ -50,7 +50,7 @@ func digest64Once(mode func(func()), data []byte, seed uint64) uint64 {
 func digest64Chunked(mode func(func()), data []byte, seed uint64, chunk int) uint64 {
 	var out uint64
 	mode(func() {
-		d := NewSeed64(seed)
+		d := newSeed64(seed)
 		for p := 0; p < len(data); p += chunk {
 			d.Write(data[p:min(p+chunk, len(data))])
 		}
@@ -62,7 +62,7 @@ func digest64Chunked(mode func(func()), data []byte, seed uint64, chunk int) uin
 func digest128Once(mode func(func()), data []byte, seed uint64) u128 {
 	var out u128
 	mode(func() {
-		d := NewSeed128(seed)
+		d := newSeed128(seed)
 		d.Write(data)
 		out = sum128Of(d)
 	})
@@ -72,7 +72,7 @@ func digest128Once(mode func(func()), data []byte, seed uint64) u128 {
 func digest128Chunked(mode func(func()), data []byte, seed uint64, chunk int) u128 {
 	var out u128
 	mode(func() {
-		d := NewSeed128(seed)
+		d := newSeed128(seed)
 		for p := 0; p < len(data); p += chunk {
 			d.Write(data[p:min(p+chunk, len(data))])
 		}
@@ -157,7 +157,7 @@ func TestHash64Reset(t *testing.T) {
 	fillDigestTestData(buf)
 
 	for _, n := range digestTestSizes {
-		d := NewSeed64(42)
+		d := newSeed64(42)
 		d.Write(buf[:n/2])
 		d.Reset()
 		d.Write(buf[:n])
@@ -172,7 +172,7 @@ func TestHash128Reset(t *testing.T) {
 	fillDigestTestData(buf)
 
 	for _, n := range digestTestSizes {
-		d := NewSeed128(42)
+		d := newSeed128(42)
 		d.Write(buf[:n/2])
 		d.Reset()
 		d.Write(buf[:n])
@@ -187,7 +187,7 @@ func TestDigestSeed(t *testing.T) {
 	fillDigestTestData(buf)
 
 	for _, n := range digestTestSizes {
-		d := NewSeed64(42)
+		d := newSeed64(42)
 		d.Write(buf[:n])
 		if got, want := sum64Of(d), digest64Once(withGeneric, buf[:n], 42); got != want {
 			t.Fatalf("initial % -4d: %016x != %016x", n, got, want)
@@ -199,7 +199,7 @@ func TestDigestSeed(t *testing.T) {
 			t.Fatalf("after Seed % -4d: %016x != %016x", n, got, want)
 		}
 
-		d128 := NewSeed128(42)
+		d128 := newSeed128(42)
 		d128.Write(buf[:n])
 		if got, want := sum128Of(d128), digest128Once(withGeneric, buf[:n], 42); got != want {
 			t.Fatalf("128 initial % -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
@@ -215,8 +215,10 @@ func TestDigestSeed(t *testing.T) {
 
 func TestHashSeedLength(t *testing.T) {
 	seeds := map[string]func([]byte){
-		"Hash64":  New64().Seed,
-		"Hash128": New128().Seed,
+		"Hash64.Seed":  New64().Seed,
+		"Hash128.Seed": New128().Seed,
+		"NewSeed64":    func(b []byte) { NewSeed64(b) },
+		"NewSeed128":   func(b []byte) { NewSeed128(b) },
 	}
 	for name, seed := range seeds {
 		t.Run(name+"/8-bytes", func(t *testing.T) {
@@ -226,7 +228,7 @@ func TestHashSeedLength(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/%d-bytes", name, size), func(t *testing.T) {
 				defer func() {
 					if recover() == nil {
-						t.Fatalf("Seed with %d bytes did not panic", size)
+						t.Fatalf("%s with %d bytes did not panic", name, size)
 					}
 				}()
 				seed(make([]byte, size))
@@ -240,14 +242,14 @@ func TestDigestSumDoesNotChangeState(t *testing.T) {
 	fillDigestTestData(buf)
 
 	for _, n := range digestTestSizes {
-		d := NewSeed64(uint64(n))
+		d := newSeed64(uint64(n))
 		d.Write(buf[:n])
 		first, second := sum64Of(d), sum64Of(d)
 		if first != second {
 			t.Fatalf("64: % -4d: %016x != %016x", n, first, second)
 		}
 
-		d128 := NewSeed128(uint64(n))
+		d128 := newSeed128(uint64(n))
 		d128.Write(buf[:n])
 		first128, second128 := sum128Of(d128), sum128Of(d128)
 		if first128 != second128 {

@@ -32,12 +32,12 @@ func New32() *Hash32 {
 	return &h
 }
 
-// NewSeed32 returns a new Hash32 that implements the hash.Hash interface with
-// the given seed.
-func NewSeed32(seed uint32) *Hash32 {
+// NewSeed32 returns a new Hash32 that implements the hash.Hash interface.
+// b must hold exactly 4 bytes, the size of a uint32 seed, and is decoded as a
+// big-endian value. NewSeed32 panics if len(b) != 4.
+func NewSeed32(b []byte) *Hash32 {
 	var h Hash32
-	h.seed = seed
-	h.Reset()
+	h.Seed(b)
 	return &h
 }
 

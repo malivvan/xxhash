@@ -13,7 +13,7 @@ func BenchmarkDigestSeededSmall(b *testing.B) {
 		}
 		for _, seed := range []uint64{0, 42} {
 			b.Run(fmt.Sprintf("%d/64/seed-%d", size, seed), func(b *testing.B) {
-				d := NewSeed64(seed)
+				d := newSeed64(seed)
 				var out [8]byte
 				b.ReportAllocs()
 				b.SetBytes(int64(size))
@@ -25,7 +25,7 @@ func BenchmarkDigestSeededSmall(b *testing.B) {
 				}
 			})
 			b.Run(fmt.Sprintf("%d/128/seed-%d", size, seed), func(b *testing.B) {
-				d := NewSeed128(seed)
+				d := newSeed128(seed)
 				var out [16]byte
 				b.ReportAllocs()
 				b.SetBytes(int64(size))

@@ -40,7 +40,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
 					t.Fatalf("Hash64 string seed: % -4d: %016x != %016x", i, got, exp)
 				}
-				d := NewSeed64(seed)
+				d := newSeed64(seed)
 				d.Write(buf[:i])
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Hash64.Write: % -4d: %016x != %016x", i, got, exp)
@@ -93,7 +93,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
 					t.Fatalf("Hash64 string seed: % -4d: %016x != %016x", i, got, exp)
 				}
-				d := NewSeed64(seed)
+				d := newSeed64(seed)
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
@@ -152,7 +152,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 					t.Fatalf("Hash128 string seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				d := NewSeed128(seed)
+				d := newSeed128(seed)
 				d.Write(buf[:i])
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Hash128.Write: % -4d: %016x%016x != %016x%016x",
@@ -209,7 +209,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 					t.Fatalf("Hash128 string seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
-				d := NewSeed128(seed)
+				d := newSeed128(seed)
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b

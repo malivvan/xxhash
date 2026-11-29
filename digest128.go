@@ -1,7 +1,6 @@
 package xxh3
 
 import (
-	"encoding/binary"
 	"hash"
 )
 
@@ -22,11 +21,11 @@ func New128() *Hash128 {
 }
 
 // NewSeed128 returns a new Hash128 that implements the hash.Hash interface.
-func NewSeed128(seed uint64) *Hash128 {
-	var b [8]byte
-	binary.BigEndian.PutUint64(b[:], seed)
+// b must hold exactly 8 bytes, the size of the uint64 seed used by Hash128,
+// and is decoded as a big-endian value. NewSeed128 panics if len(b) != 8.
+func NewSeed128(b []byte) *Hash128 {
 	var h Hash128
-	h.Seed(b[:])
+	h.Seed(b)
 	return &h
 }
 

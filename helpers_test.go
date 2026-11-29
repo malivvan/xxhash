@@ -43,6 +43,12 @@ func sum256Of(d *Hash256) [hash256Size]byte {
 	return out
 }
 
+func newSeed32(seed uint32) *Hash32 { return NewSeed32(seedBytes32(seed)) }
+
+func newSeed64(seed uint64) *Hash64 { return NewSeed64(seedBytes(seed)) }
+
+func newSeed128(seed uint64) *Hash128 { return NewSeed128(seedBytes(seed)) }
+
 func hash32Of(b []byte) uint32 {
 	d := New32()
 	d.Write(b)
@@ -50,7 +56,7 @@ func hash32Of(b []byte) uint32 {
 }
 
 func hash32OfSeed(b []byte, seed uint32) uint32 {
-	d := NewSeed32(seed)
+	d := NewSeed32(seedBytes32(seed))
 	d.Write(b)
 	return sum32Of(d)
 }
@@ -68,13 +74,13 @@ func hash64OfString(s string) uint64 {
 }
 
 func hash64OfSeed(b []byte, seed uint64) uint64 {
-	d := NewSeed64(seed)
+	d := NewSeed64(seedBytes(seed))
 	d.Write(b)
 	return sum64Of(d)
 }
 
 func hash64OfSeedString(s string, seed uint64) uint64 {
-	d := NewSeed64(seed)
+	d := NewSeed64(seedBytes(seed))
 	d.Write([]byte(s))
 	return sum64Of(d)
 }
@@ -92,13 +98,13 @@ func hash128OfString(s string) u128 {
 }
 
 func hash128OfSeed(b []byte, seed uint64) u128 {
-	d := NewSeed128(seed)
+	d := NewSeed128(seedBytes(seed))
 	d.Write(b)
 	return sum128Of(d)
 }
 
 func hash128OfSeedString(s string, seed uint64) u128 {
-	d := NewSeed128(seed)
+	d := NewSeed128(seedBytes(seed))
 	d.Write([]byte(s))
 	return sum128Of(d)
 }

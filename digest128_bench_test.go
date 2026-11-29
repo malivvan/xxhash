@@ -23,7 +23,7 @@ func BenchmarkHash128Fixed(b *testing.B) {
 				runtime.KeepAlive(out)
 			})
 			b.Run("seed", func(b *testing.B) {
-				d := NewSeed128(42)
+				d := newSeed128(42)
 				var out [16]byte
 				b.SetBytes(int64(i))
 				b.ResetTimer()

@@ -146,17 +146,25 @@ func TestHash256Seed(t *testing.T) {
 }
 
 func TestHash256SeedLength(t *testing.T) {
-	for _, size := range []int{0, 1, 16, 31, 33, 64} {
-		t.Run(fmt.Sprintf("%d-bytes", size), func(t *testing.T) {
-			defer func() {
-				if recover() == nil {
-					t.Fatalf("Seed with %d bytes did not panic", size)
-				}
-			}()
-			New256().Seed(make([]byte, size))
+	seeds := map[string]func([]byte){
+		"Seed":       New256().Seed,
+		"NewSeed256": func(b []byte) { NewSeed256(b) },
+	}
+	for name, seed := range seeds {
+		for _, size := range []int{0, 1, 16, 31, 33, 64} {
+			t.Run(fmt.Sprintf("%s/%d-bytes", name, size), func(t *testing.T) {
+				defer func() {
+					if recover() == nil {
+						t.Fatalf("%s with %d bytes did not panic", name, size)
+					}
+				}()
+				seed(make([]byte, size))
+			})
+		}
+		t.Run(name+"/32-bytes", func(t *testing.T) {
+			seed(make([]byte, hash256Size))
 		})
 	}
-	New256().Seed(make([]byte, hash256Size))
 }
 
 func TestHash256ZeroValue(t *testing.T) {

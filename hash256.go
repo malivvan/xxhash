@@ -34,11 +34,12 @@ func New256() *Hash256 {
 	return &h
 }
 
-// NewSeed256 returns a new Hash256 that implements the hash.Hash interface
-// using key as its 32-byte key. It panics if len(key) != 32.
-func NewSeed256(key []byte) *Hash256 {
+// NewSeed256 returns a new Hash256 that implements the hash.Hash interface.
+// b must hold exactly 32 bytes, the size of a HighwayHash key, and is used
+// directly as the key. NewSeed256 panics if len(b) != 32.
+func NewSeed256(b []byte) *Hash256 {
 	var h Hash256
-	h.Seed(key)
+	h.Seed(b)
 	return &h
 }
 

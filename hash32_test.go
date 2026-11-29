@@ -39,7 +39,7 @@ func TestHash32Streaming(t *testing.T) {
 		want := hash32OfSeed(buf, seed)
 		for _, split := range []int{1, 2, 3, 4, 7, 8, 15, 16, 17, 32, 64, 128, 1000} {
 			t.Run(fmt.Sprintf("seed-%d/split-%d", seed, split), func(t *testing.T) {
-				d := NewSeed32(seed)
+				d := newSeed32(seed)
 				for i := 0; i < len(buf); i += split {
 					d.Write(buf[i:min(i+split, len(buf))])
 				}
@@ -55,7 +55,7 @@ func TestHash32ResetKeepsSeed(t *testing.T) {
 	buf := []byte("reset keeps the configured seed")
 	want := hash32OfSeed(buf, 42)
 
-	d := NewSeed32(42)
+	d := newSeed32(42)
 	d.Write([]byte("some other data"))
 	d.Reset()
 	d.Write(buf)
@@ -68,7 +68,7 @@ func TestHash32Seed(t *testing.T) {
 	buf := []byte("seeding the digest")
 	want := hash32OfSeed(buf, 7)
 
-	d := NewSeed32(42)
+	d := newSeed32(42)
 	d.Seed(seedBytes32(7))
 	d.Write(buf)
 	if got := sum32Of(d); got != want {
@@ -86,17 +86,25 @@ func TestHash32ZeroValue(t *testing.T) {
 }
 
 func TestHash32SeedLength(t *testing.T) {
-	for _, size := range []int{0, 1, 3, 5, 8} {
-		t.Run(fmt.Sprintf("%d-bytes", size), func(t *testing.T) {
-			defer func() {
-				if recover() == nil {
-					t.Fatalf("Seed with %d bytes did not panic", size)
-				}
-			}()
-			New32().Seed(make([]byte, size))
+	seeds := map[string]func([]byte){
+		"Seed":      New32().Seed,
+		"NewSeed32": func(b []byte) { NewSeed32(b) },
+	}
+	for name, seed := range seeds {
+		for _, size := range []int{0, 1, 3, 5, 8} {
+			t.Run(fmt.Sprintf("%s/%d-bytes", name, size), func(t *testing.T) {
+				defer func() {
+					if recover() == nil {
+						t.Fatalf("%s with %d bytes did not panic", name, size)
+					}
+				}()
+				seed(make([]byte, size))
+			})
+		}
+		t.Run(name+"/4-bytes", func(t *testing.T) {
+			seed(make([]byte, 4))
 		})
 	}
-	New32().Seed(make([]byte, 4))
 }
 
 func TestHash32SumLength(t *testing.T) {
