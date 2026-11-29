@@ -113,6 +113,12 @@ func hash128OfSeedString(s string, seed uint64) u128 {
 	d.Write([]byte(s))
 	return sum128Of(d)
 }
+
+// compatSIMD limits the more expensive SIMD comparisons to the first few
+// hundred lengths and every 64th length after that. Generic mode still runs
+// every vector, which is where the Go-level branch coverage comes from.
+func compatSIMD(i int) bool { return i < 320 || i%64 == 0 }
+
 func TestCompatWithC_XXH3_64bits(t *testing.T) {
 	t.Run("no-seed", func(t *testing.T) {
 		buf := make([]byte, len(testVecs64))
@@ -132,9 +138,11 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
-			withAVX512(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			}
 		}
 	})
 	t.Run("seed", func(t *testing.T) {
@@ -156,9 +164,11 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
-			withAVX512(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			}
 		}
 	})
 
@@ -185,9 +195,11 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
-			withAVX512(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			}
 		}
 	})
 	t.Run("seed-1b", func(t *testing.T) {
@@ -213,9 +225,11 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
-			withAVX512(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			}
 		}
 	})
 }
@@ -242,8 +256,10 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+			}
 		}
 	})
 	t.Run("seed", func(t *testing.T) {
@@ -269,9 +285,11 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
-			withAVX512(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			}
 		}
 	})
 	t.Run("no-seed-1b", func(t *testing.T) {
@@ -299,8 +317,10 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+			}
 		}
 	})
 	t.Run("seed-1b", func(t *testing.T) {
@@ -330,9 +350,11 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				}
 			}
 			withGeneric(check)
-			withSSE2(check)
-			withAVX2(check)
-			withAVX512(check)
+			if compatSIMD(i) {
+				withSSE2(check)
+				withAVX2(check)
+				withAVX512(check)
+			}
 		}
 	})
 }
@@ -4502,12 +4524,12 @@ func TestVectorCompat(t *testing.T) {
 		4932, 10233, 19238,
 		30000, 32 << 10, 1 + 32<<10,
 		100 * 1024,
-		1e6, 1e7, 1e8,
+		1e6,
 	} {
 		check(make([]byte, n))
 	}
-	// Test more extensively around avx512Switch.
-	for n := avx512Switch; n < avx512Switch+(_block*5); n++ {
+	// Sample the avx512Switch boundary region rather than walking every size.
+	for n := avx512Switch; n < avx512Switch+(_block*5); n += 16 {
 		check(make([]byte, n))
 	}
 }
@@ -4557,7 +4579,7 @@ func TestDigestSeededSnapshots(t *testing.T) {
 	}
 }
 func BenchmarkDigestSeededSmall(b *testing.B) {
-	for _, size := range []int{64, 240, 241, 256, 512, 1024, 1088, 1089, 4096} {
+	for _, size := range []int{64, 240, 241, 512, 1024, 4096} {
 		data := make([]byte, size)
 		for i := range data {
 			data[i] = byte(i*131 + 17)

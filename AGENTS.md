@@ -108,6 +108,9 @@ The amd64 `cpuid`/`xgetbv` assembly is at the end of
 
 - Golden XXH3-64/128 vectors live in `hash_test.go`; HighwayHash vectors in
   `hash256_vectors_test.go`. Do not regenerate them casually.
+- The compatibility vectors run every length in generic mode, but sample the
+  SIMD modes (and the `avx512Switch` size sweep) to keep the suite fast. Keep
+  the sampling thresholds unless you are chasing an architecture-specific bug.
 - Cover all dispatch modes with `withGeneric`, `withSSE2`, `withAVX2` and
   `withAVX512` where applicable. On non-amd64 platforms these are pass-through
   helpers.
@@ -123,11 +126,11 @@ Benchmarks must not allocate inside the measured loop and should write into a
 preallocated output buffer:
 
 ```sh
-go test -run '^$' -bench . -benchmem
+go test -run '^$' -bench . -benchmem -benchtime=100ms
 ```
 
-The release workflow runs the benchmark suite and converts its output into a
-Markdown table for the GitHub release body. If you add a new algorithm, add a
+The release workflow runs the same suite with `-benchtime=200ms` and formats
+the output into the release body. If you add a new algorithm, add a
 `Benchmark<Type>Fixed` and a seeded benchmark so it appears in releases.
 
 ## CI and releases

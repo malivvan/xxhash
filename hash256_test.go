@@ -215,8 +215,7 @@ func TestHash256SumDoesNotChangeState(t *testing.T) {
 }
 
 var hash256BenchSizes = []int{
-	0, 1, 2, 3, 4, 8, 9, 16, 17, 32, 33, 64, 65, 96, 97,
-	128, 129, 240, 241, 512, 1024, 8192, 100 * 1024,
+	0, 1, 4, 8, 16, 32, 64, 128, 240, 241, 1024, 8192, 64 * 1024,
 }
 
 func BenchmarkHash256Fixed(b *testing.B) {

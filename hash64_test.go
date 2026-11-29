@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	chunkedWriteSize      = 1 << 20
+	chunkedWriteSize      = 256 << 10
 	chunkedWriteChunkSize = 32 << 10
 )
 
@@ -379,28 +379,16 @@ func BenchmarkHash64Fixed(b *testing.B) {
 
 	r(0)
 	r(1)
-	r(2)
-	r(3)
 	r(4)
 	r(8)
-	r(9)
 	r(16)
-	r(17)
 	r(32)
-	r(33)
 	r(64)
-	r(65)
-	r(96)
-	r(97)
 	r(128)
-	r(129)
 	r(240)
 	r(241)
 	r(512)
 	r(1024)
 	r(8192)
-	r(100 * 1024)
-	r(1000 * 1024)
-	r(10000 * 1024)
-	r(100000 * 1024)
+	r(64 * 1024)
 }

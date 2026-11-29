@@ -152,7 +152,7 @@ Feature detection happens at package initialisation. The benchmarks include
 fixed sizes, seeded digests, chunked writes and all four algorithms:
 
 ```sh
-go test -run '^$' -bench . -benchmem
+go test -run '^$' -bench . -benchmem -benchtime=100ms
 ```
 
 The release workflow attaches a formatted benchmark table to each GitHub
