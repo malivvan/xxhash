@@ -28,9 +28,9 @@ Every digest implements `hash.Hash` plus `Seed([]byte)`, collected in the
 | `hash256_{amd64,arm64,ppc64le}.go` | HighwayHash architecture selection |
 | `hash256_*.s` | HighwayHash assembly kernels |
 | `simd_generic.go` | Scalar XXH3 accumulation and scrambling |
-| `simd_stubs_amd64.go` | amd64 cpu feature detection and SIMD dispatch |
-| `simd_stubs_arm64.go`, `simd_stubs_other.go` | Other architecture dispatch |
-| `simd_vector_*_amd64.s`, `simd_vector_neon_arm64.s` | XXH3 SIMD kernels |
+| `simd_amd64.go` | amd64 cpu feature detection and SIMD dispatch |
+| `simd_arm64.go`, `simd_other.go` | Other architecture dispatch |
+| `simd_*_amd64.s`, `simd_neon_arm64.s` | XXH3 SIMD kernels |
 | `hash_test.go` | Cross-implementation vectors, streaming tests, shared test helpers |
 | `hash32_test.go`, `hash64_test.go`, `hash128_test.go`, `hash256_test.go` | Per-algorithm tests and benchmarks |
 | `hash256_vectors_test.go` | Frozen HighwayHash golden vectors |
@@ -102,7 +102,7 @@ CPUs. Keep that guard in place when changing the AVX512 kernels.
 CPU feature detection lives in `hash.go` (`detectX86Features`,
 `parseX86Features`, `hasHWCAP`, `auxvHasHWCAP`) and is unit tested with fakes.
 The amd64 `cpuid`/`xgetbv` assembly is at the end of
-`simd_vector_sse_amd64.s`. Non-amd64 builds provide Go stubs.
+`simd_sse_amd64.s`. Non-amd64 builds provide Go stubs.
 
 ## Tests and coverage
 
