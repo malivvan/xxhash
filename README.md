@@ -3,10 +3,8 @@
 [![CI](https://github.com/malivvan/xxhash/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/malivvan/xxhash/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/malivvan/xxhash/branch/master/graph/badge.svg)](https://codecov.io/gh/malivvan/xxhash)
 [![Go Reference](https://pkg.go.dev/badge/github.com/malivvan/xxhash.svg)](https://pkg.go.dev/github.com/malivvan/xxhash)
-[![Go Report Card](https://goreportcard.com/badge/github.com/malivvan/xxhash)](https://goreportcard.com/report/github.com/malivvan/xxhash)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/malivvan/xxhash)](https://github.com/malivvan/xxhash/blob/master/go.mod)
 [![Release](https://img.shields.io/github/v/release/malivvan/xxhash?display_name=tag)](https://github.com/malivvan/xxhash/releases)
-[![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)](#)
 
 A dependency-free Go implementation of the XXH32, XXH3-64, XXH3-128 and
 HighwayHash-256 digests behind one consistent `hash.Hash`-style API.
