@@ -56,61 +56,61 @@ func newSeed128(seed uint64) *Hash128 { return NewSeed128(seedBytes(seed)) }
 
 func hash32Of(b []byte) uint32 {
 	d := New32()
-	d.Write(b)
+	_, _ = d.Write(b)
 	return sum32Of(d)
 }
 
 func hash32OfSeed(b []byte, seed uint32) uint32 {
 	d := NewSeed32(seedBytes32(seed))
-	d.Write(b)
+	_, _ = d.Write(b)
 	return sum32Of(d)
 }
 
 func hash64Of(b []byte) uint64 {
 	d := New64()
-	d.Write(b)
+	_, _ = d.Write(b)
 	return sum64Of(d)
 }
 
 func hash64OfString(s string) uint64 {
 	d := New64()
-	d.Write([]byte(s))
+	_, _ = d.Write([]byte(s))
 	return sum64Of(d)
 }
 
 func hash64OfSeed(b []byte, seed uint64) uint64 {
 	d := NewSeed64(seedBytes(seed))
-	d.Write(b)
+	_, _ = d.Write(b)
 	return sum64Of(d)
 }
 
 func hash64OfSeedString(s string, seed uint64) uint64 {
 	d := NewSeed64(seedBytes(seed))
-	d.Write([]byte(s))
+	_, _ = d.Write([]byte(s))
 	return sum64Of(d)
 }
 
 func hash128Of(b []byte) u128 {
 	d := New128()
-	d.Write(b)
+	_, _ = d.Write(b)
 	return sum128Of(d)
 }
 
 func hash128OfString(s string) u128 {
 	d := New128()
-	d.Write([]byte(s))
+	_, _ = d.Write([]byte(s))
 	return sum128Of(d)
 }
 
 func hash128OfSeed(b []byte, seed uint64) u128 {
 	d := NewSeed128(seedBytes(seed))
-	d.Write(b)
+	_, _ = d.Write(b)
 	return sum128Of(d)
 }
 
 func hash128OfSeedString(s string, seed uint64) u128 {
 	d := NewSeed128(seedBytes(seed))
-	d.Write([]byte(s))
+	_, _ = d.Write([]byte(s))
 	return sum128Of(d)
 }
 
@@ -132,7 +132,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 					t.Fatalf("Hash64 string: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := New64()
-				d.Write(buf[:i])
+				_, _ = d.Write(buf[:i])
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Hash64.Write: % -4d: %016x != %016x", i, got, exp)
 				}
@@ -158,7 +158,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 					t.Fatalf("Hash64 string seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := newSeed64(seed)
-				d.Write(buf[:i])
+				_, _ = d.Write(buf[:i])
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Hash64.Write: % -4d: %016x != %016x", i, got, exp)
 				}
@@ -188,7 +188,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					d.Write(tmp[:])
+					_, _ = d.Write(tmp[:])
 				}
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Hash64.Write: % -4d: %016x != %016x", i, got, exp)
@@ -218,7 +218,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					d.Write(tmp[:])
+					_, _ = d.Write(tmp[:])
 				}
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Hash64.Write: % -4d: %016x != %016x", i, got, exp)
@@ -249,7 +249,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := New128()
-				d.Write(buf[:i])
+				_, _ = d.Write(buf[:i])
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Hash128.Write: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
@@ -278,7 +278,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := newSeed128(seed)
-				d.Write(buf[:i])
+				_, _ = d.Write(buf[:i])
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Hash128.Write: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
@@ -309,7 +309,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					d.Write(tmp[:])
+					_, _ = d.Write(tmp[:])
 				}
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Hash128.Write: % -4d: %016x%016x != %016x%016x",
@@ -342,7 +342,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				var tmp [1]byte
 				for _, b := range buf[:i] {
 					tmp[0] = b
-					d.Write(tmp[:])
+					_, _ = d.Write(tmp[:])
 				}
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Hash128.Write: % -4d: %016x%016x != %016x%016x",
@@ -4544,27 +4544,27 @@ func TestDigestSeededSnapshots(t *testing.T) {
 				check := func() {
 					want64 := hash64OfSeed(data[:size], seed)
 					d := newSeed64(seed)
-					d.Write(data[:size])
+					_, _ = d.Write(data[:size])
 					for snapshot := 0; snapshot < 2; snapshot++ {
 						if got := sum64Of(d); got != want64 {
 							t.Fatalf("snapshot %d Sum: %016x != %016x", snapshot, got, want64)
 						}
 					}
-					d.Write(data[size : size+64])
+					_, _ = d.Write(data[size : size+64])
 					if got, want := sum64Of(d), hash64OfSeed(data[:size+64], seed); got != want {
 						t.Fatalf("after write Sum: %016x != %016x", got, want)
 					}
 
 					want128 := hash128OfSeed(data[:size], seed)
 					h := newSeed128(seed)
-					h.Write(data[:size])
+					_, _ = h.Write(data[:size])
 					for snapshot := 0; snapshot < 2; snapshot++ {
 						if got := sum128Of(h); got != want128 {
 							t.Fatalf("snapshot %d Sum: %016x%016x != %016x%016x",
 								snapshot, got.Hi, got.Lo, want128.Hi, want128.Lo)
 						}
 					}
-					h.Write(data[size : size+64])
+					_, _ = h.Write(data[size : size+64])
 					if got, want := sum128Of(h), hash128OfSeed(data[:size+64], seed); got != want {
 						t.Fatalf("after write Sum: %016x%016x != %016x%016x",
 							got.Hi, got.Lo, want.Hi, want.Lo)
@@ -4593,7 +4593,7 @@ func BenchmarkDigestSeededSmall(b *testing.B) {
 				b.ResetTimer()
 				for range b.N {
 					d.Reset()
-					d.Write(data)
+					_, _ = d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 			})
@@ -4605,7 +4605,7 @@ func BenchmarkDigestSeededSmall(b *testing.B) {
 				b.ResetTimer()
 				for range b.N {
 					d.Reset()
-					d.Write(data)
+					_, _ = d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 			})
@@ -4829,7 +4829,7 @@ func TestHash64ChunkedWrites(t *testing.T) {
 			for _, chunk := range []int{1, 2, 63, 64, 65, 1023, 1024, 1087, 1088, 1089, 2112, 3000} {
 				d := newSeed64(seed)
 				for p := 0; p < len(data); p += chunk {
-					d.Write(data[p:min(p+chunk, len(data))])
+					_, _ = d.Write(data[p:min(p+chunk, len(data))])
 				}
 				if got := sum64Of(d); got != want64 {
 					t.Fatalf("64 seed %d chunk %d: %016x != %016x", seed, chunk, got, want64)
@@ -4837,7 +4837,7 @@ func TestHash64ChunkedWrites(t *testing.T) {
 
 				h := newSeed128(seed)
 				for p := 0; p < len(data); p += chunk {
-					h.Write(data[p:min(p+chunk, len(data))])
+					_, _ = h.Write(data[p:min(p+chunk, len(data))])
 				}
 				if got := sum128Of(h); got != want128 {
 					t.Fatalf("128 seed %d chunk %d: %016x%016x != %016x%016x",
@@ -4848,15 +4848,15 @@ func TestHash64ChunkedWrites(t *testing.T) {
 			// Force the bridge path in updateString: one byte first, then
 			// enough data to leave more than a block afterwards.
 			d := newSeed64(seed)
-			d.Write(data[:1])
-			d.Write(data[1:])
+			_, _ = d.Write(data[:1])
+			_, _ = d.Write(data[1:])
 			if got := sum64Of(d); got != want64 {
 				t.Fatalf("64 seed %d bridge: %016x != %016x", seed, got, want64)
 			}
 
 			h := newSeed128(seed)
-			h.Write(data[:1])
-			h.Write(data[1:])
+			_, _ = h.Write(data[:1])
+			_, _ = h.Write(data[1:])
 			if got := sum128Of(h); got != want128 {
 				t.Fatalf("128 seed %d bridge: %016x%016x != %016x%016x",
 					seed, got.Hi, got.Lo, want128.Hi, want128.Lo)

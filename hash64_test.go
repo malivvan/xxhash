@@ -42,7 +42,7 @@ func digest64Once(mode func(func()), data []byte, seed uint64) uint64 {
 	var out uint64
 	mode(func() {
 		d := newSeed64(seed)
-		d.Write(data)
+		_, _ = d.Write(data)
 		out = sum64Of(d)
 	})
 	return out
@@ -53,7 +53,7 @@ func digest64Chunked(mode func(func()), data []byte, seed uint64, chunk int) uin
 	mode(func() {
 		d := newSeed64(seed)
 		for p := 0; p < len(data); p += chunk {
-			d.Write(data[p:min(p+chunk, len(data))])
+			_, _ = d.Write(data[p:min(p+chunk, len(data))])
 		}
 		out = sum64Of(d)
 	})
@@ -64,7 +64,7 @@ func digest128Once(mode func(func()), data []byte, seed uint64) u128 {
 	var out u128
 	mode(func() {
 		d := newSeed128(seed)
-		d.Write(data)
+		_, _ = d.Write(data)
 		out = sum128Of(d)
 	})
 	return out
@@ -75,7 +75,7 @@ func digest128Chunked(mode func(func()), data []byte, seed uint64, chunk int) u1
 	mode(func() {
 		d := newSeed128(seed)
 		for p := 0; p < len(data); p += chunk {
-			d.Write(data[p:min(p+chunk, len(data))])
+			_, _ = d.Write(data[p:min(p+chunk, len(data))])
 		}
 		out = sum128Of(d)
 	})
@@ -133,7 +133,7 @@ func TestHash64ZeroValue(t *testing.T) {
 
 	for _, n := range digestTestSizes {
 		var d Hash64
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		if got, want := sum64Of(&d), digest64Once(withGeneric, buf[:n], 0); got != want {
 			t.Fatalf("% -4d: %016x != %016x", n, got, want)
 		}
@@ -146,7 +146,7 @@ func TestHash128ZeroValue(t *testing.T) {
 
 	for _, n := range digestTestSizes {
 		var d Hash128
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		if got, want := sum128Of(&d), digest128Once(withGeneric, buf[:n], 0); got != want {
 			t.Fatalf("% -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
 		}
@@ -159,9 +159,9 @@ func TestHash64Reset(t *testing.T) {
 
 	for _, n := range digestTestSizes {
 		d := newSeed64(42)
-		d.Write(buf[:n/2])
+		_, _ = d.Write(buf[:n/2])
 		d.Reset()
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		if got, want := sum64Of(d), digest64Once(withGeneric, buf[:n], 42); got != want {
 			t.Fatalf("% -4d: %016x != %016x", n, got, want)
 		}
@@ -174,9 +174,9 @@ func TestHash128Reset(t *testing.T) {
 
 	for _, n := range digestTestSizes {
 		d := newSeed128(42)
-		d.Write(buf[:n/2])
+		_, _ = d.Write(buf[:n/2])
 		d.Reset()
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		if got, want := sum128Of(d), digest128Once(withGeneric, buf[:n], 42); got != want {
 			t.Fatalf("% -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
 		}
@@ -189,25 +189,25 @@ func TestDigestSeed(t *testing.T) {
 
 	for _, n := range digestTestSizes {
 		d := newSeed64(42)
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		if got, want := sum64Of(d), digest64Once(withGeneric, buf[:n], 42); got != want {
 			t.Fatalf("initial % -4d: %016x != %016x", n, got, want)
 		}
 
 		d.Seed(seedBytes(7))
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		if got, want := sum64Of(d), digest64Once(withGeneric, buf[:n], 7); got != want {
 			t.Fatalf("after Seed % -4d: %016x != %016x", n, got, want)
 		}
 
 		d128 := newSeed128(42)
-		d128.Write(buf[:n])
+		_, _ = d128.Write(buf[:n])
 		if got, want := sum128Of(d128), digest128Once(withGeneric, buf[:n], 42); got != want {
 			t.Fatalf("128 initial % -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
 		}
 
 		d128.Seed(seedBytes(7))
-		d128.Write(buf[:n])
+		_, _ = d128.Write(buf[:n])
 		if got, want := sum128Of(d128), digest128Once(withGeneric, buf[:n], 7); got != want {
 			t.Fatalf("128 after Seed % -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
 		}
@@ -244,14 +244,14 @@ func TestDigestSumDoesNotChangeState(t *testing.T) {
 
 	for _, n := range digestTestSizes {
 		d := newSeed64(uint64(n))
-		d.Write(buf[:n])
+		_, _ = d.Write(buf[:n])
 		first, second := sum64Of(d), sum64Of(d)
 		if first != second {
 			t.Fatalf("64: % -4d: %016x != %016x", n, first, second)
 		}
 
 		d128 := newSeed128(uint64(n))
-		d128.Write(buf[:n])
+		_, _ = d128.Write(buf[:n])
 		first128, second128 := sum128Of(d128), sum128Of(d128)
 		if first128 != second128 {
 			t.Fatalf("128: % -4d: %016x%016x != %016x%016x",
@@ -325,9 +325,9 @@ func benchmarkHash64Chunked(
 	b.ResetTimer()
 	for range b.N {
 		d.Reset()
-		d.Write(buf[:prefix])
+		_, _ = d.Write(buf[:prefix])
 		for start := prefix; start < len(buf); start += chunkedWriteChunkSize {
-			d.Write(buf[start:min(start+chunkedWriteChunkSize, len(buf))])
+			_, _ = d.Write(buf[start:min(start+chunkedWriteChunkSize, len(buf))])
 		}
 		_ = d.Sum(nil)
 	}
@@ -343,7 +343,7 @@ func BenchmarkHash64Fixed(b *testing.B) {
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
 					d.Reset()
-					d.Write(data)
+					_, _ = d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 				runtime.KeepAlive(out)
@@ -355,7 +355,7 @@ func BenchmarkHash64Fixed(b *testing.B) {
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
 					d.Reset()
-					d.Write(data)
+					_, _ = d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 				runtime.KeepAlive(out)

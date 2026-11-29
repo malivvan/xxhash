@@ -42,7 +42,7 @@ func TestHash32Streaming(t *testing.T) {
 			t.Run(fmt.Sprintf("seed-%d/split-%d", seed, split), func(t *testing.T) {
 				d := newSeed32(seed)
 				for i := 0; i < len(buf); i += split {
-					d.Write(buf[i:min(i+split, len(buf))])
+					_, _ = d.Write(buf[i:min(i+split, len(buf))])
 				}
 				if got := sum32Of(d); got != want {
 					t.Fatalf("got 0x%08x, want 0x%08x", got, want)
@@ -57,9 +57,9 @@ func TestHash32ResetKeepsSeed(t *testing.T) {
 	want := hash32OfSeed(buf, 42)
 
 	d := newSeed32(42)
-	d.Write([]byte("some other data"))
+	_, _ = d.Write([]byte("some other data"))
 	d.Reset()
-	d.Write(buf)
+	_, _ = d.Write(buf)
 	if got := sum32Of(d); got != want {
 		t.Fatalf("got 0x%08x, want 0x%08x", got, want)
 	}
@@ -71,7 +71,7 @@ func TestHash32Seed(t *testing.T) {
 
 	d := newSeed32(42)
 	d.Seed(seedBytes32(7))
-	d.Write(buf)
+	_, _ = d.Write(buf)
 	if got := sum32Of(d); got != want {
 		t.Fatalf("got 0x%08x, want 0x%08x", got, want)
 	}
@@ -86,7 +86,7 @@ func TestHash32ZeroValue(t *testing.T) {
 	}
 
 	var d Hash32
-	d.Write(buf)
+	_, _ = d.Write(buf)
 	if got, want := sum32Of(&d), hash32Of(buf); got != want {
 		t.Fatalf("got 0x%08x, want 0x%08x", got, want)
 	}
@@ -144,7 +144,7 @@ func BenchmarkHash32Fixed(b *testing.B) {
 			b.ResetTimer()
 			for range b.N {
 				d.Reset()
-				d.Write(data)
+				_, _ = d.Write(data)
 				_ = d.Sum(out[:0])
 			}
 			runtime.KeepAlive(out)
@@ -166,7 +166,7 @@ func BenchmarkHash32Seeded(b *testing.B) {
 			b.ResetTimer()
 			for range b.N {
 				d.Reset()
-				d.Write(data)
+				_, _ = d.Write(data)
 				_ = d.Sum(out[:0])
 			}
 			runtime.KeepAlive(out)

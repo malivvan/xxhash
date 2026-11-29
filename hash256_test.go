@@ -30,7 +30,7 @@ func testHash256Vectors(t *testing.T, vectors []string) {
 		}
 
 		h := NewSeed256(key)
-		h.Write(input[:i])
+		_, _ = h.Write(input[:i])
 		if sum := h.Sum(nil); !bytes.Equal(sum, expected) {
 			t.Fatalf("vector %d: got %x, want %x", i, sum, expected)
 		}
@@ -38,7 +38,7 @@ func testHash256Vectors(t *testing.T, vectors []string) {
 		// The same input split into uneven writes must produce the same digest.
 		h.Reset()
 		for p := 0; p < i; p += 7 {
-			h.Write(input[p:min(p+7, i)])
+			_, _ = h.Write(input[p:min(p+7, i)])
 		}
 		if sum := h.Sum(nil); !bytes.Equal(sum, expected) {
 			t.Fatalf("vector %d (chunked): got %x, want %x", i, sum, expected)
@@ -103,14 +103,14 @@ func TestHash256Chunked(t *testing.T) {
 	}
 
 	h := NewSeed256(key)
-	h.Write(buf)
+	_, _ = h.Write(buf)
 	want := sum256Of(h)
 
 	for _, chunk := range []int{1, 3, 7, 32, 33, 64, 1000} {
 		t.Run(fmt.Sprintf("chunk-%d", chunk), func(t *testing.T) {
 			d := NewSeed256(key)
 			for p := 0; p < len(buf); p += chunk {
-				d.Write(buf[p:min(p+chunk, len(buf))])
+				_, _ = d.Write(buf[p:min(p+chunk, len(buf))])
 			}
 			if got := sum256Of(d); got != want {
 				t.Fatalf("got %x, want %x", got, want)
@@ -128,19 +128,19 @@ func TestHash256Seed(t *testing.T) {
 
 	want := sum256Of(func() *Hash256 {
 		h := NewSeed256(key)
-		h.Write(buf)
+		_, _ = h.Write(buf)
 		return h
 	}())
 
 	h := New256()
 	h.Seed(key)
-	h.Write(buf)
+	_, _ = h.Write(buf)
 	if got := sum256Of(h); got != want {
 		t.Fatalf("got %x, want %x", got, want)
 	}
 
 	h.Reset()
-	h.Write(buf)
+	_, _ = h.Write(buf)
 	if got := sum256Of(h); got != want {
 		t.Fatalf("after Reset: got %x, want %x", got, want)
 	}
@@ -177,7 +177,7 @@ func TestHash256ZeroValue(t *testing.T) {
 	}
 
 	var h Hash256
-	h.Write(buf)
+	_, _ = h.Write(buf)
 	if got, want := sum256Of(&h), sum256Of(new256WithData(buf)); got != want {
 		t.Fatalf("got %x, want %x", got, want)
 	}
@@ -189,7 +189,7 @@ func TestHash256ZeroValue(t *testing.T) {
 
 func new256WithData(buf []byte) *Hash256 {
 	h := New256()
-	h.Write(buf)
+	_, _ = h.Write(buf)
 	return h
 }
 
@@ -207,7 +207,7 @@ func TestHash256Sizes(t *testing.T) {
 
 func TestHash256SumDoesNotChangeState(t *testing.T) {
 	h := New256()
-	h.Write([]byte("do not mutate"))
+	_, _ = h.Write([]byte("do not mutate"))
 	first, second := sum256Of(h), sum256Of(h)
 	if first != second {
 		t.Fatalf("got %x then %x", first, second)
@@ -232,7 +232,7 @@ func BenchmarkHash256Fixed(b *testing.B) {
 			b.ResetTimer()
 			for range b.N {
 				d.Reset()
-				d.Write(data)
+				_, _ = d.Write(data)
 				_ = d.Sum(out[:0])
 			}
 			runtime.KeepAlive(out)
@@ -258,7 +258,7 @@ func BenchmarkHash256Seeded(b *testing.B) {
 			b.ResetTimer()
 			for range b.N {
 				d.Reset()
-				d.Write(data)
+				_, _ = d.Write(data)
 				_ = d.Sum(out[:0])
 			}
 			runtime.KeepAlive(out)

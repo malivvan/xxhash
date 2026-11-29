@@ -17,7 +17,7 @@ func BenchmarkHash128Fixed(b *testing.B) {
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
 					d.Reset()
-					d.Write(data)
+					_, _ = d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 				runtime.KeepAlive(out)
@@ -29,7 +29,7 @@ func BenchmarkHash128Fixed(b *testing.B) {
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
 					d.Reset()
-					d.Write(data)
+					_, _ = d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 				runtime.KeepAlive(out)
