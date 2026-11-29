@@ -22,7 +22,7 @@ code path is exercised whether a value is hashed once or streamed.
 | `Hash32` | XXH32 | 4 bytes | 16 bytes | 4-byte big-endian seed |
 | `Hash64` | XXH3-64 | 8 bytes | 64 bytes | 8-byte big-endian seed |
 | `Hash128` | XXH3-128 | 16 bytes | 64 bytes | 8-byte big-endian seed |
-| `Hash256` | HighwayHash-256 | 32 bytes | 32 bytes | 32-byte key |
+| `Hash256` | HighwayHash-256 | 32 bytes | 32 bytes | 32-byte key, used as-is |
 
 All four implement `hash.Hash` and the shared `xxhash.Hash` interface, which
 adds `Seed([]byte)` to `hash.Hash`.
@@ -63,9 +63,11 @@ func main() {
 
 ### Seeded digests
 
-Seeds are passed as bytes, not integers. `Hash64` and `Hash128` expect an
-8-byte big-endian `uint64`; `Hash32` expects a 4-byte big-endian `uint32`.
-Wrong lengths panic.
+`Seed` and the `NewSeed*` constructors take byte slices, not integers.
+`Hash32` expects a 4-byte big-endian `uint32`; `Hash64` and `Hash128` expect an
+8-byte big-endian `uint64`. Wrong lengths panic. `Hash256` instead expects a
+32-byte HighwayHash key, copied as-is (there is no integer or byte-order
+conversion).
 
 ```go
 seed := make([]byte, 8)
@@ -90,7 +92,7 @@ sum := d.Sum(nil) // 4 bytes
 ### HighwayHash-256
 
 HighwayHash requires a 32-byte key. `New256` uses an all-zero key; use
-`NewSeed256` for a real key.
+`NewSeed256` to provide a key.
 
 ```go
 key := make([]byte, 32)
@@ -130,7 +132,7 @@ The same pattern works with `Hash32`, `Hash128` and `Hash256`.
 - `Seed` sizes are validated by implementation:
   - `Hash32.Seed`: exactly 4 bytes
   - `Hash64.Seed` / `Hash128.Seed`: exactly 8 bytes
-  - `Hash256.Seed`: exactly 32 bytes (the key)
+  - `Hash256.Seed`: exactly 32 bytes, copied directly as the key
 - `NewSeed32`, `NewSeed64`, `NewSeed128` and `NewSeed256` take byte slices and
   share the same length checks.
 - Digests are stateful and not safe for concurrent use without external

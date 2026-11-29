@@ -75,7 +75,8 @@ GOOS=windows GOARCH=amd64   go build ./...
 - Seed/key lengths are strict and panic on mismatch:
   - `Hash32`: 4 bytes (`uint32`, big-endian)
   - `Hash64`, `Hash128`: 8 bytes (`uint64`, big-endian)
-  - `Hash256`: 32 bytes (the HighwayHash key)
+  - `Hash256`: 32 bytes, copied directly as the HighwayHash key (not decoded
+    as an integer)
 - Constructors: `New32`, `New64`, `New128`, `New256` use zero seeds/keys;
   `NewSeed32`, `NewSeed64`, `NewSeed128`, `NewSeed256` take byte slices.
 - There are no one-shot hash functions by design. Add streaming tests instead.
