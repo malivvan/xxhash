@@ -296,3 +296,21 @@ func (h *Hash128) Write(buf []byte) (int, error) {
 	h.h.update(buf)
 	return len(buf), nil
 }
+
+// Sum128 returns the XXH3-128 digest of the concatenated values. Each value
+// must be a string or []byte. It panics when no values are supplied.
+func Sum128(vs ...any) []byte {
+	d := New128()
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}
+
+// SumSeed128 returns the seeded XXH3-128 digest of the concatenated values.
+// The seed must be exactly 8 bytes and must not be all zero. It panics when no
+// values are supplied or the seed is invalid.
+func SumSeed128(b []byte, vs ...any) []byte {
+	checkSumSeed(b, 8)
+	d := NewSeed128(b)
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}

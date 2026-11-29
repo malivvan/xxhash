@@ -1,6 +1,7 @@
 package xxhash
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -4868,4 +4869,174 @@ func TestHash64ChunkedWrites(t *testing.T) {
 	withSSE2(check)
 	withAVX2(check)
 	withAVX512(check)
+}
+
+func mustPanic(t *testing.T, fn func()) {
+	t.Helper()
+	defer func() {
+		if recover() == nil {
+			t.Fatal("expected panic")
+		}
+	}()
+	fn()
+}
+
+func checkSumOutput(t *testing.T, out []byte, size int) {
+	t.Helper()
+	if len(out) != size {
+		t.Fatalf("output length = %d, want %d", len(out), size)
+	}
+	for _, b := range out {
+		if b != 0 {
+			return
+		}
+	}
+	t.Fatal("output is all zero")
+}
+
+func TestSumFunctions(t *testing.T) {
+	seed256 := make([]byte, hash256Size)
+	for i := range seed256 {
+		seed256[i] = byte(i + 1)
+	}
+
+	type sumFn func(...any) []byte
+	type seedSumFn func([]byte, ...any) []byte
+
+	cases := []struct {
+		name    string
+		size    int
+		seed    []byte
+		sum     sumFn
+		sumSeed seedSumFn
+		newHash func() Hash
+	}{
+		{"32", 4, seedBytes32(42), Sum32, SumSeed32, func() Hash { return New32() }},
+		{"64", 8, seedBytes(42), Sum64, SumSeed64, func() Hash { return New64() }},
+		{"128", 16, seedBytes(42), Sum128, SumSeed128, func() Hash { return New128() }},
+		{"256", 32, seed256, Sum256, SumSeed256, func() Hash { return New256() }},
+	}
+
+	inputs := []struct {
+		name string
+		vs   []any
+	}{
+		{"string", []any{"hello"}},
+		{"bytes", []any{[]byte("hello")}},
+		{"mixed", []any{"hello", []byte(" "), "world"}},
+		{"empty-values", []any{"", []byte{}}},
+		{"nil-bytes", []any{[]byte(nil)}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			for _, in := range inputs {
+				t.Run(in.name, func(t *testing.T) {
+					wantDigest := c.newHash()
+					writeValues(wantDigest, in.vs...)
+					want := wantDigest.Sum(nil)
+
+					got := c.sum(in.vs...)
+					if !bytes.Equal(got, want) {
+						t.Fatalf("Sum%s: got %x, want %x", c.name, got, want)
+					}
+					checkSumOutput(t, got, c.size)
+
+					seededDigest := c.newHash()
+					seededDigest.Seed(c.seed)
+					writeValues(seededDigest, in.vs...)
+					wantSeed := seededDigest.Sum(nil)
+
+					gotSeed := c.sumSeed(c.seed, in.vs...)
+					if !bytes.Equal(gotSeed, wantSeed) {
+						t.Fatalf("SumSeed%s: got %x, want %x", c.name, gotSeed, wantSeed)
+					}
+					checkSumOutput(t, gotSeed, c.size)
+				})
+			}
+
+			mustPanic(t, func() { c.sum() })
+			mustPanic(t, func() { c.sum(42) })
+			mustPanic(t, func() { c.sum(nil) })
+
+			mustPanic(t, func() { c.sumSeed(c.seed) }) // no values
+			mustPanic(t, func() { c.sumSeed(nil, "x") })
+			mustPanic(t, func() { c.sumSeed(make([]byte, c.size-1), "x") })
+			mustPanic(t, func() { c.sumSeed(make([]byte, c.size+1), "x") })
+			mustPanic(t, func() { c.sumSeed(make([]byte, c.size), "x") })
+		})
+	}
+}
+
+func TestEnsureNonZero(t *testing.T) {
+	nonZero := []byte{0, 1, 0, 0}
+	if got := ensureNonZero(nonZero); !bytes.Equal(got, nonZero) {
+		t.Fatalf("ensureNonZero changed %x to %x", nonZero, got)
+	}
+
+	zero := []byte{0, 0, 0, 0}
+	got := ensureNonZero(zero)
+	if got[len(got)-1]&1 == 0 {
+		t.Fatalf("ensureNonZero left %x all zero", got)
+	}
+}
+
+func TestSumSeedValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fn   func()
+	}{
+		{"sumseed32-length", func() { SumSeed32([]byte{1}, "x") }},
+		{"sumseed64-length", func() { SumSeed64([]byte{1}, "x") }},
+		{"sumseed128-length", func() { SumSeed128([]byte{1}, "x") }},
+		{"sumseed256-length", func() { SumSeed256([]byte{1}, "x") }},
+		{"sumseed32-zero", func() { SumSeed32(make([]byte, 4), "x") }},
+		{"sumseed64-zero", func() { SumSeed64(make([]byte, 8), "x") }},
+		{"sumseed128-zero", func() { SumSeed128(make([]byte, 8), "x") }},
+		{"sumseed256-zero", func() { SumSeed256(make([]byte, 32), "x") }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mustPanic(t, tc.fn)
+		})
+	}
+}
+
+func TestSumNoValues(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fn   func()
+	}{
+		{"sum32", func() { Sum32() }},
+		{"sum64", func() { Sum64() }},
+		{"sum128", func() { Sum128() }},
+		{"sum256", func() { Sum256() }},
+		{"sumseed32", func() { SumSeed32(seedBytes32(1)) }},
+		{"sumseed64", func() { SumSeed64(seedBytes(1)) }},
+		{"sumseed128", func() { SumSeed128(seedBytes(1)) }},
+		{"sumseed256", func() { SumSeed256(bytes.Repeat([]byte{1}, 32)) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mustPanic(t, tc.fn)
+		})
+	}
+}
+
+func TestSumUnsupportedValues(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fn   func()
+	}{
+		{"32", func() { Sum32(42) }},
+		{"64", func() { Sum64(nil) }},
+		{"128", func() { Sum128(struct{}{}) }},
+		{"256", func() { Sum256(1.5) }},
+		{"seed32", func() { SumSeed32(seedBytes32(1), 42) }},
+		{"seed64", func() { SumSeed64(seedBytes(1), nil) }},
+		{"seed128", func() { SumSeed128(seedBytes(1), struct{}{}) }},
+		{"seed256", func() { SumSeed256(bytes.Repeat([]byte{1}, 32), 1.5) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mustPanic(t, tc.fn)
+		})
+	}
 }

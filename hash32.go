@@ -169,3 +169,21 @@ func rol32_12(x uint32) uint32 { return bits.RotateLeft32(x, 12) }
 func rol32_13(x uint32) uint32 { return bits.RotateLeft32(x, 13) }
 func rol32_17(x uint32) uint32 { return bits.RotateLeft32(x, 17) }
 func rol32_18(x uint32) uint32 { return bits.RotateLeft32(x, 18) }
+
+// Sum32 returns the XXH32 digest of the concatenated values. Each value must
+// be a string or []byte. It panics when no values are supplied.
+func Sum32(vs ...any) []byte {
+	d := New32()
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}
+
+// SumSeed32 returns the seeded XXH32 digest of the concatenated values. The
+// seed must be exactly 4 bytes and must not be all zero. It panics when no
+// values are supplied or the seed is invalid.
+func SumSeed32(b []byte, vs ...any) []byte {
+	checkSumSeed(b, 4)
+	d := NewSeed32(b)
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}

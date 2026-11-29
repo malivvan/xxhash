@@ -349,3 +349,21 @@ func (h *Hash64) sum128() u128 {
 
 	return acc
 }
+
+// Sum64 returns the XXH3-64 digest of the concatenated values. Each value must
+// be a string or []byte. It panics when no values are supplied.
+func Sum64(vs ...any) []byte {
+	d := New64()
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}
+
+// SumSeed64 returns the seeded XXH3-64 digest of the concatenated values. The
+// seed must be exactly 8 bytes and must not be all zero. It panics when no
+// values are supplied or the seed is invalid.
+func SumSeed64(b []byte, vs ...any) []byte {
+	checkSumSeed(b, 8)
+	d := NewSeed64(b)
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}

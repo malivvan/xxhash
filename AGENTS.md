@@ -79,7 +79,10 @@ GOOS=windows GOARCH=amd64   go build ./...
     as an integer)
 - Constructors: `New32`, `New64`, `New128`, `New256` use zero seeds/keys;
   `NewSeed32`, `NewSeed64`, `NewSeed128`, `NewSeed256` take byte slices.
-- There are no one-shot hash functions by design. Add streaming tests instead.
+- One-shot helpers `Sum32`, `Sum64`, `Sum128`, `Sum256` and their `SumSeed*`
+  variants hash `string`/`[]byte` values. They panic on zero values,
+  unsupported types, invalid seed lengths, and all-zero seeds/keys. Outputs
+  are `Size` bytes and guaranteed not to be all zero.
 - `Write` and `Sum` on the XXH3 digests must stay allocation-free; `TestEscapes`
   enforces this.
 

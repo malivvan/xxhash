@@ -144,3 +144,21 @@ func hashBuffer(state *[16]uint64, buffer *[hash256Size]byte, offset int) {
 	}
 	highwayUpdate(state, block[:])
 }
+
+// Sum256 returns the HighwayHash-256 digest of the concatenated values. Each
+// value must be a string or []byte. It panics when no values are supplied.
+func Sum256(vs ...any) []byte {
+	d := New256()
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}
+
+// SumSeed256 returns the keyed HighwayHash-256 digest of the concatenated
+// values. The key must be exactly 32 bytes and must not be all zero. It panics
+// when no values are supplied or the key is invalid.
+func SumSeed256(b []byte, vs ...any) []byte {
+	checkSumSeed(b, hash256Size)
+	d := NewSeed256(b)
+	writeValues(d, vs...)
+	return ensureNonZero(d.Sum(nil))
+}

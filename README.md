@@ -10,8 +10,8 @@ A dependency-free Go implementation of the XXH32, XXH3-64, XXH3-128 and
 HighwayHash-256 digests behind one consistent `hash.Hash`-style API.
 
 The package is deliberately small: every digest is used by writing bytes and
-reading the result with `Sum`. There are no one-shot `Hash` helpers, so the same
-code path is exercised whether a value is hashed once or streamed.
+reading the result with `Sum`, while the `Sum32`/`Sum64`/`Sum128`/`Sum256`
+helpers hash a list of `string`/`[]byte` values in one call.
 
 ## Supported digests
 
@@ -105,6 +105,27 @@ HighwayHash is a fast pseudo-random function for hash-flooding protection and
 message authentication. Like the XXH family, it is not a general-purpose
 cryptographic hash and does not provide strong collision resistance.
 
+### One-shot helpers
+
+`Sum32`, `Sum64`, `Sum128` and `Sum256` hash one or more `string` or `[]byte`
+values without constructing a digest explicitly:
+
+```go
+sum := xxhash.Sum64("hello ", []byte("world"))
+```
+
+`SumSeed32`, `SumSeed64`, `SumSeed128` and `SumSeed256` take the seed or key as
+their first argument:
+
+```go
+sum := xxhash.SumSeed64(seed, "hello ", []byte("world"))
+```
+
+The helpers panic when no values are supplied, when a value is not a `string`
+or `[]byte`, when the seed length is wrong, or when a seed/key is all zero.
+Output is always `Size` bytes for that digest and is guaranteed not to be all
+zero.
+
 ### Streaming
 
 Because the digests implement `hash.Hash`, they work with any code that accepts
@@ -133,6 +154,10 @@ The same pattern works with `Hash32`, `Hash128` and `Hash256`.
   - `Hash256.Seed`: exactly 32 bytes, copied directly as the key
 - `NewSeed32`, `NewSeed64`, `NewSeed128` and `NewSeed256` take byte slices and
   share the same length checks.
+- `Sum32`/`Sum64`/`Sum128`/`Sum256` and their `SumSeed*` variants require at
+  least one value. Values must be `string` or `[]byte`; other types panic.
+- `SumSeed*` reject all-zero seeds/keys and wrong lengths with a panic.
+- `Sum*` output always has the digest's `Size` and is never all zero.
 - Digests are stateful and not safe for concurrent use without external
   synchronisation. Separate digests can be used concurrently.
 - The package has no third-party dependencies.

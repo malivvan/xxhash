@@ -1,10 +1,12 @@
 // Package xxhash provides dependency-free implementations of the XXH32,
 // XXH3-64, XXH3-128 and HighwayHash-256 digests. Every digest implements
-// hash.Hash and supports seeding or keying through Seed.
+// hash.Hash and supports seeding or keying through Seed. The Sum32, Sum64,
+// Sum128 and Sum256 helpers hash one or more values in a single call.
 package xxhash
 
 import (
 	"encoding/binary"
+	"fmt"
 	"hash"
 	"math/bits"
 	"os"
@@ -179,6 +181,49 @@ func auxvHasHWCAP(b []byte, bit uint) bool {
 		b = b[16:]
 	}
 	return false
+}
+
+// writeValues writes every string or []byte in vs to h. It panics when no
+// values are supplied or when a value has an unsupported type.
+func writeValues(h hash.Hash, vs ...any) {
+	if len(vs) == 0 {
+		panic("xxhash: sum requires at least one value")
+	}
+	for _, v := range vs {
+		switch v := v.(type) {
+		case string:
+			_, _ = h.Write([]byte(v))
+		case []byte:
+			_, _ = h.Write(v)
+		default:
+			panic(fmt.Sprintf("xxhash: unsupported value type %T", v))
+		}
+	}
+}
+
+// checkSumSeed validates the seed length and rejects all-zero seeds.
+func checkSumSeed(b []byte, size int) {
+	if len(b) != size {
+		panic(fmt.Sprintf("xxhash: seed must be %d bytes", size))
+	}
+	for _, c := range b {
+		if c != 0 {
+			return
+		}
+	}
+	panic("xxhash: seed must not be all zero")
+}
+
+// ensureNonZero guarantees that the digest output is not all zero. Digest
+// outputs are fixed-size and never empty.
+func ensureNonZero(b []byte) []byte {
+	for _, c := range b {
+		if c != 0 {
+			return b
+		}
+	}
+	b[len(b)-1] |= 1
+	return b
 }
 
 type x86Features struct {
