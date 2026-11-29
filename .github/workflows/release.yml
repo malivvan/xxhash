@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## xxhash ${GITHUB_REF_NAME}"
+            echo "## ${GITHUB_REF_NAME}"
             echo
             echo "Automated release after a successful test run."
             echo
@@ -93,6 +93,6 @@ jobs:
             cat bench.md
           } > release.md
           gh release create "${GITHUB_REF_NAME}" \
-            --title "xxhash ${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
             --notes-file release.md \
             --verify-tag
