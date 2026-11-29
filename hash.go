@@ -1,3 +1,6 @@
+// Package xxhash provides dependency-free implementations of the XXH32,
+// XXH3-64, XXH3-128 and HighwayHash-256 digests. Every digest implements
+// hash.Hash and supports seeding or keying through Seed.
 package xxhash
 
 import (
@@ -107,11 +110,13 @@ const (
 	key32_012 u32 = 0x2c81017c
 )
 
+// Hash is implemented by every digest type. It adds seed/key initialisation
+// on top of hash.Hash.
 type Hash interface {
-	// Hash returns the hash of the byte slice.
 	hash.Hash
 
-	// Seed resets the hash and sets a new seed from an 8-byte big-endian value.
+	// Seed resets the hash and sets a new seed or key. The expected length
+	// depends on the implementation and is documented by each Seed method.
 	Seed(b []byte)
 }
 
