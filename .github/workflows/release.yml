@@ -1,0 +1,98 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Unit tests
+        run: go test ./...
+
+  release:
+    name: release
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Validate semver tag
+        shell: bash
+        run: |
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::${GITHUB_REF_NAME} is not a semver tag"
+            exit 1
+          fi
+
+      - name: Run benchmarks
+        run: go test -run '^$' -bench . -benchmem -benchtime=200ms ./... > bench.txt
+
+      - name: Format benchmarks
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+
+          rows = []
+          for line in open("bench.txt"):
+              parts = line.split()
+              if not parts or not parts[0].startswith("Benchmark"):
+                  continue
+
+              fields = {}
+              for i, part in enumerate(parts):
+                  if i > 0 and part in ("ns/op", "MB/s", "B/op", "allocs/op"):
+                      fields[part] = parts[i - 1]
+              rows.append((
+                  parts[0],
+                  fields.get("ns/op", "-"),
+                  fields.get("MB/s", "-"),
+                  fields.get("B/op", "-"),
+                  fields.get("allocs/op", "-"),
+              ))
+
+          with open("bench.md", "w") as out:
+              if not rows:
+                  out.write("Benchmark output was empty.\n")
+                  raise SystemExit
+
+              out.write("| Benchmark | ns/op | MB/s | B/op | allocs/op |\n")
+              out.write("| --- | ---: | ---: | ---: | ---: |\n")
+              for name, ns, mbs, b, a in rows:
+                  out.write(f"| `{name}` | {ns} | {mbs} | {b} | {a} |\n")
+          PY
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          {
+            echo "## xxhash ${GITHUB_REF_NAME}"
+            echo
+            echo "Automated release after a successful test run."
+            echo
+            echo "### Benchmarks"
+            echo
+            cat bench.md
+          } > release.md
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "xxhash ${GITHUB_REF_NAME}" \
+            --notes-file release.md \
+            --verify-tag
