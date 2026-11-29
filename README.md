@@ -121,8 +121,9 @@ The same pattern works with `Hash32`, `Hash128` and `Hash256`.
 
 ## Behaviour and API notes
 
-- `Sum` returns the digest as big-endian bytes and does not change the hash
-  state.
+- `Sum` returns the digest bytes without changing the hash state. XXH32,
+  XXH3-64 and XXH3-128 emit big-endian bytes; HighwayHash-256 emits its
+  canonical 32-byte output.
 - `Size` returns the number of bytes `Sum` appends (4, 8, 16 or 32).
 - `Reset` resets the running state but keeps the configured seed/key.
 - A zero-value digest is ready to use. The first `Write`/`Sum` initialises it.

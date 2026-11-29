@@ -66,7 +66,8 @@ GOOS=windows GOARCH=amd64   go build ./...
 
 ## API invariants
 
-- `Sum` appends big-endian bytes and must not mutate hash state.
+- `Sum` appends the digest bytes (big-endian for the XXH digests, canonical
+  HighwayHash bytes for `Hash256`) and must not mutate hash state.
 - `Size` is 4, 8, 16 or 32 bytes; `BlockSize` is 16, 64, 64 or 32.
 - `Reset` keeps the configured seed/key. `Seed` resets and replaces it.
 - A zero-value digest must be usable; initialise lazily on the first
