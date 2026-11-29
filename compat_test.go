@@ -11,10 +11,10 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
 				if got := hash64Of(buf[:i]); got != exp {
-					t.Fatalf("Hash: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfString(string(buf[:i])); got != exp {
-					t.Fatalf("HashString: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := New64()
 				d.Write(buf[:i])
@@ -40,10 +40,10 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 			seed := hash64Of(buf[:i])
 			check := func() {
 				if got := hash64OfSeed(buf[:i], seed); got != exp {
-					t.Fatalf("HashSeed:% -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64 seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("HashStringSeed: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64.WriteString seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := NewSeed64(seed)
 				d.Write(buf[:i])
@@ -70,10 +70,10 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
 				if got := hash64Of(buf[:i]); got != exp {
-					t.Fatalf("Hash: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfString(string(buf[:i])); got != exp {
-					t.Fatalf("HashString: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := New64()
 				var tmp [1]byte
@@ -103,10 +103,10 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 			seed := hash64Of(buf[:i])
 			check := func() {
 				if got := hash64OfSeed(buf[:i], seed); got != exp {
-					t.Fatalf("HashSeed:% -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64 seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("HashStringSeed: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64.WriteString seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := NewSeed64(seed)
 				var tmp [1]byte
@@ -138,11 +138,11 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
 				if got := hash128Of(buf[:i]); got != exp {
-					t.Errorf("Hash128: % -4d: %016x%016x != %016x%016x",
+					t.Errorf("Digest128: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfString(string(buf[:i])); got != exp {
-					t.Errorf("HashString128: % -4d: %016x%016x != %016x%016x",
+					t.Errorf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := New128()
@@ -171,11 +171,11 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 			exp := u128{Hi: x[0], Lo: x[1]}
 			check := func() {
 				if got := hash128OfSeed(buf[:i], seed); got != exp {
-					t.Fatalf("Hash128Seed: % -4d: %016x%016x != %016x%016x",
+					t.Fatalf("Digest128 seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("HashString128Seed: % -4d: %016x%016x != %016x%016x",
+					t.Fatalf("Digest128.WriteString seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := NewSeed128(seed)
@@ -203,11 +203,11 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 			buf[i] = byte((i + 1) % 251)
 			check := func() {
 				if got := hash128Of(buf[:i]); got != exp {
-					t.Errorf("Hash128: % -4d: %016x%016x != %016x%016x",
+					t.Errorf("Digest128: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfString(string(buf[:i])); got != exp {
-					t.Errorf("HashString128: % -4d: %016x%016x != %016x%016x",
+					t.Errorf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := New128()
@@ -240,11 +240,11 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 			exp := u128{Hi: x[0], Lo: x[1]}
 			check := func() {
 				if got := hash128OfSeed(buf[:i], seed); got != exp {
-					t.Fatalf("Hash128Seed: % -4d: %016x%016x != %016x%016x",
+					t.Fatalf("Digest128 seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("HashString128Seed: % -4d: %016x%016x != %016x%016x",
+					t.Fatalf("Digest128.WriteString seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := NewSeed128(seed)

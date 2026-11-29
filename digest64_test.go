@@ -236,6 +236,12 @@ func TestDigestSumDoesNotChangeState(t *testing.T) {
 }
 
 func TestDigestSizes(t *testing.T) {
+	if got, want := len(New64().Sum(nil)), 8; got != want {
+		t.Fatalf("Digest64.Sum length = %d, want %d", got, want)
+	}
+	if got, want := len(New128().Sum(nil)), 16; got != want {
+		t.Fatalf("Digest128.Sum length = %d, want %d", got, want)
+	}
 	if got, want := New64().Size(), 8; got != want {
 		t.Fatalf("Digest64.Size = %d, want %d", got, want)
 	}
