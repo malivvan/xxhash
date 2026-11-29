@@ -2,6 +2,7 @@ upstream
 *.pprof
 xxhash.test
 .vscode
+.idea/
 *.txt
 *.out
 *.html
