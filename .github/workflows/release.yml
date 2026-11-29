@@ -70,7 +70,7 @@ jobs:
           with open("bench.md", "w") as out:
               if not rows:
                   out.write("Benchmark output was empty.\n")
-                  raise SystemExit
+                  raise SystemExit(1)
 
               out.write("| Benchmark | ns/op | MB/s | B/op | allocs/op |\n")
               out.write("| --- | ---: | ---: | ---: | ---: |\n")
