@@ -15,6 +15,10 @@ GLOBL prime_avx512<>(SB), RODATA|NOPTR, $64
 // func accumAVX512(acc *[8]uint64, data *byte, key *byte, len uint64)
 // Requires: AVX, AVX512F, MMX+
 TEXT ·accumAVX512(SB), NOSPLIT, $0-32
+	// Let tests exercise the dispatch path without running AVX512.
+	MOVBLZX ·avx512Disabled(SB), AX
+	TESTL AX, AX
+	JNE accumAVX512_ret
 	MOVQ         acc+0(FP), AX
 	MOVQ         data+8(FP), CX
 	MOVQ         key+16(FP), DX
@@ -379,11 +383,15 @@ finalize:
 return:
 	VMOVDQU64 Z1, (AX)
 	VZEROUPPER
+accumAVX512_ret:
 	RET
 
 // func accumBlockAVX512(acc *[8]uint64, data *byte, key *byte)
 // Requires: AVX, AVX512F
 TEXT ·accumBlockAVX512(SB), NOSPLIT, $0-24
+	MOVBLZX ·avx512Disabled(SB), AX
+	TESTL AX, AX
+	JNE accumBlockAVX512_ret
 	MOVQ       acc+0(FP), AX
 	MOVQ       data+8(FP), CX
 	MOVQ       key+16(FP), DX
@@ -527,11 +535,15 @@ TEXT ·accumBlockAVX512(SB), NOSPLIT, $0-24
 	VPADDQ     Z1, Z2, Z1
 	VMOVDQU64  Z1, (AX)
 	VZEROUPPER
+accumBlockAVX512_ret:
 	RET
 
 // func accumBlocksAVX512(acc *[8]uint64, data *byte, key *byte, blocks uint64)
 // Requires: AVX, AVX512F, MMX+
 TEXT ·accumBlocksAVX512(SB), NOSPLIT, $0-32
+	MOVBLZX ·avx512Disabled(SB), AX
+	TESTL AX, AX
+	JNE accumBlocksAVX512_ret
 	MOVQ      acc+0(FP), AX
 	MOVQ      data+8(FP), CX
 	MOVQ      key+16(FP), DX
@@ -697,4 +709,5 @@ accum_blocks:
 	JNZ        accum_blocks
 	VMOVDQU64  Z1, (AX)
 	VZEROUPPER
+accumBlocksAVX512_ret:
 	RET

@@ -1,15 +1,6 @@
 package xxhash
 
-import (
-	"runtime"
-	"unsafe"
-)
-
-type x86Features struct {
-	sse41  bool
-	avx2   bool
-	avx512 bool
-}
+import "unsafe"
 
 var x86cpu = detectX86Features()
 
@@ -25,45 +16,6 @@ func cpuid(eaxArg, ecxArg uint32) (eax, ebx, ecx, edx uint32)
 
 //go:noescape
 func xgetbv() (eax, edx uint32)
-
-// detectX86Features is derived from golang.org/x/sys/cpu
-// (Copyright 2018 The Go Authors, BSD-style license).
-func detectX86Features() (f x86Features) {
-	maxID, _, _, _ := cpuid(0, 0)
-	if maxID < 1 {
-		return
-	}
-
-	_, _, ecx1, _ := cpuid(1, 0)
-	f.sse41 = bitSet32(ecx1, 19)
-
-	// AVX state must be enabled by the OS, otherwise using the YMM/ZMM
-	// registers faults. XGETBV is valid when OSXSAVE is set.
-	osxsave := bitSet32(ecx1, 27)
-	avx := bitSet32(ecx1, 28)
-	if !osxsave || !avx {
-		return
-	}
-	xcr0, _ := xgetbv()
-	osAVX := xcr0&0x6 == 0x6      // XMM and YMM state
-	osAVX512 := xcr0&0xE6 == 0xE6 // XMM, YMM, opmask and ZMM state
-
-	if maxID < 7 {
-		return
-	}
-	_, ebx7, _, _ := cpuid(7, 0)
-	f.avx2 = bitSet32(ebx7, 5) && osAVX
-	f.avx512 = bitSet32(ebx7, 16) && osAVX512
-
-	if runtime.GOOS == "darwin" {
-		// Darwin requires an additional kernel version and sysctl check for
-		// AVX512. Stay conservative and use AVX2 there.
-		f.avx512 = false
-	}
-	return
-}
-
-const hasNEON = false
 
 //go:noescape
 func accumAVX2(acc *[8]u64, data, key unsafe.Pointer, len u64)
@@ -92,8 +44,61 @@ func accumBlocksAVX512(acc *[8]u64, data, key unsafe.Pointer, blocks u64)
 //go:noescape
 func accumBlocksSSE(acc *[8]u64, data, key unsafe.Pointer, blocks u64)
 
-func accumNEON(acc *[8]u64, data, key unsafe.Pointer, len u64) { panic("unreachable") }
-func accumBlockNEON(acc *[8]u64, data, key unsafe.Pointer)     { panic("unreachable") }
+func accumulate(acc *[8]u64, data, key ptr, l u64) {
+	switch {
+	case hasAVX512 && l >= avx512Switch:
+		accumAVX512(acc, data, key, l)
+	case hasAVX2:
+		accumAVX2(acc, data, key, l)
+	case hasSSE2:
+		accumSSE(acc, data, key, l)
+	default:
+		accumScalar(acc, data, key, l)
+	}
+}
+
+// accumulateTail accumulates the final partial buffer after at least one full
+// block has already been processed. The AVX512 kernel is only used for
+// one-shot inputs, matching the original dispatch.
+func accumulateTail(acc *[8]u64, data, key ptr, l u64) {
+	switch {
+	case hasAVX2:
+		accumAVX2(acc, data, key, l)
+	case hasSSE2:
+		accumSSE(acc, data, key, l)
+	default:
+		accumScalar(acc, data, key, l)
+	}
+}
+
+func accumulateBlock(acc *[8]u64, data, key ptr) {
+	switch {
+	case hasAVX512:
+		accumBlockAVX512(acc, data, key)
+	case hasAVX2:
+		accumBlockAVX2(acc, data, key)
+	case hasSSE2:
+		accumBlockSSE(acc, data, key)
+	default:
+		accumBlockScalar(acc, data, key)
+	}
+}
+
+func accumulateBlocks(acc *[8]u64, data, key ptr, n u64) {
+	switch {
+	case hasAVX512:
+		accumBlocksAVX512(acc, data, key, n)
+	case hasAVX2:
+		accumBlocksAVX2(acc, data, key, n)
+	case hasSSE2:
+		accumBlocksSSE(acc, data, key, n)
+	default:
+		for ; n > 0; n-- {
+			accumBlockScalar(acc, data, key)
+			data = unsafe.Add(data, _block)
+		}
+	}
+}
 
 func withOverrides(avx512, avx2, sse2 bool, cb func()) {
 	avx512Orig, avx2Orig, sse2Orig := hasAVX512, hasAVX2, hasSSE2

@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"hash"
 	"math/bits"
-	"unsafe"
 )
 
 func hashAny(s str) (acc u64) {
@@ -100,17 +99,7 @@ func hashAny(s str) (acc u64) {
 			prime64_4, prime32_2, prime64_5, prime32_1,
 		}
 
-		if hasAVX512 && l >= avx512Switch {
-			accumAVX512(&accs, p, key, u64(l))
-		} else if hasAVX2 {
-			accumAVX2(&accs, p, key, u64(l))
-		} else if hasSSE2 {
-			accumSSE(&accs, p, key, u64(l))
-		} else if hasNEON {
-			accumNEON(&accs, p, key, u64(l))
-		} else {
-			accumScalar(&accs, p, key, u64(l))
-		}
+		accumulate(&accs, p, key, u64(l))
 
 		// merge accs
 		acc += mulFold64(accs[0]^key64_011, accs[1]^key64_019)
@@ -232,17 +221,7 @@ func (h *Hash64) updateString(buf string) {
 		copy(h.buf[h.len:], buf[:need])
 		buf = buf[need:]
 
-		if hasAVX512 {
-			accumBlockAVX512(&h.acc, ptr(&h.buf), h.key)
-		} else if hasAVX2 {
-			accumBlockAVX2(&h.acc, ptr(&h.buf), h.key)
-		} else if hasSSE2 {
-			accumBlockSSE(&h.acc, ptr(&h.buf), h.key)
-		} else if hasNEON {
-			accumBlockNEON(&h.acc, ptr(&h.buf), h.key)
-		} else {
-			accumBlockScalar(&h.acc, ptr(&h.buf), h.key)
-		}
+		accumulateBlock(&h.acc, ptr(&h.buf), h.key)
 		h.blk++
 		h.len = _stripe
 		copy(h.buf[:_stripe], h.buf[_block:])
@@ -257,17 +236,7 @@ func (h *Hash64) updateString(buf string) {
 		// in buf, so subsequent blocks can be accumulated without copying.
 		const bridge = _block - _stripe
 		copy(h.buf[_stripe:_block], buf[:bridge])
-		if hasAVX512 {
-			accumBlockAVX512(&h.acc, ptr(&h.buf), h.key)
-		} else if hasAVX2 {
-			accumBlockAVX2(&h.acc, ptr(&h.buf), h.key)
-		} else if hasSSE2 {
-			accumBlockSSE(&h.acc, ptr(&h.buf), h.key)
-		} else if hasNEON {
-			accumBlockNEON(&h.acc, ptr(&h.buf), h.key)
-		} else {
-			accumBlockScalar(&h.acc, ptr(&h.buf), h.key)
-		}
+		accumulateBlock(&h.acc, ptr(&h.buf), h.key)
 		h.blk++
 		h.len = 0
 		buf = buf[bridge:]
@@ -276,33 +245,12 @@ func (h *Hash64) updateString(buf string) {
 	// Accumulate whole blocks in place, keeping at most len(h.buf) bytes for the buffer.
 	if len(buf) > len(h.buf) {
 		n := (len(buf) - len(h.buf) + _block - 1) / _block
-		accumBlocks(&h.acc, *(*ptr)(ptr(&buf)), h.key, u64(n))
+		accumulateBlocks(&h.acc, *(*ptr)(ptr(&buf)), h.key, u64(n))
 		buf = buf[n*_block:]
 		h.blk += u64(n)
 	}
 
 	h.len = u64(copy(h.buf[:], buf))
-}
-
-// accumBlocks accumulates and scrambles n blocks of data, at least one.
-func accumBlocks(acc *[8]u64, data, key ptr, n u64) {
-	switch {
-	case hasAVX512:
-		accumBlocksAVX512(acc, data, key, n)
-	case hasAVX2:
-		accumBlocksAVX2(acc, data, key, n)
-	case hasSSE2:
-		accumBlocksSSE(acc, data, key, n)
-	default:
-		for ; n > 0; n-- {
-			if hasNEON {
-				accumBlockNEON(acc, data, key)
-			} else {
-				accumBlockScalar(acc, data, key)
-			}
-			data = unsafe.Add(data, _block)
-		}
-	}
 }
 
 // sum64 returns the 64-bit hash of the written data.
@@ -316,9 +264,7 @@ func (h *Hash64) sum64() uint64 {
 		if h.seed == 0 {
 			return hashAny(str{p: ptr(&h.buf[0]), l: uint(h.len)})
 		}
-		if h.len <= 240 {
-			return hashAnySeed(str{p: ptr(&h.buf[0]), l: uint(h.len)}, h.seed)
-		}
+		return hashAnySeed(str{p: ptr(&h.buf[0]), l: uint(h.len)}, h.seed)
 	}
 
 	l := h.blk*_block + h.len
@@ -326,17 +272,7 @@ func (h *Hash64) sum64() uint64 {
 	accs := h.acc
 
 	if h.len > 0 {
-		if hasAVX512 && h.blk == 0 && h.len >= avx512Switch {
-			accumAVX512(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else if hasAVX2 {
-			accumAVX2(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else if hasSSE2 {
-			accumSSE(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else if hasNEON {
-			accumNEON(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else {
-			accumScalar(&accs, ptr(&h.buf[0]), h.key, h.len)
-		}
+		accumulateTail(&accs, ptr(&h.buf[0]), h.key, h.len)
 	}
 
 	if h.seed == 0 {
@@ -368,9 +304,7 @@ func (h *Hash64) sum128() u128 {
 		if h.seed == 0 {
 			return hashAny128(str{p: ptr(&h.buf[0]), l: uint(h.len)})
 		}
-		if h.len <= 240 {
-			return hashAny128Seed(str{p: ptr(&h.buf[0]), l: uint(h.len)}, h.seed)
-		}
+		return hashAny128Seed(str{p: ptr(&h.buf[0]), l: uint(h.len)}, h.seed)
 	}
 
 	l := h.blk*_block + h.len
@@ -378,17 +312,7 @@ func (h *Hash64) sum128() u128 {
 	accs := h.acc
 
 	if h.len > 0 {
-		if hasAVX512 && h.blk == 0 && h.len >= avx512Switch {
-			accumAVX512(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else if hasAVX2 {
-			accumAVX2(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else if hasSSE2 {
-			accumSSE(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else if hasNEON {
-			accumNEON(&accs, ptr(&h.buf[0]), h.key, h.len)
-		} else {
-			accumScalar(&accs, ptr(&h.buf[0]), h.key, h.len)
-		}
+		accumulateTail(&accs, ptr(&h.buf[0]), h.key, h.len)
 	}
 
 	if h.seed == 0 {

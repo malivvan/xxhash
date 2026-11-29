@@ -5,6 +5,7 @@ import (
 	"hash"
 	"math/bits"
 	"os"
+	"runtime"
 	"unsafe"
 )
 
@@ -153,11 +154,19 @@ func bitSet64(v uint64, bit uint) bool { return v&(1<<bit) != 0 }
 // hasHWCAP reports whether the Linux arm64 HWCAP bit is set. It returns false
 // when the auxiliary vector is unavailable, for example on non-Linux hosts.
 func hasHWCAP(bit uint) bool {
-	const atHWCAP = 16
-	b, err := os.ReadFile("/proc/self/auxv")
+	return hasHWCAPIn("/proc/self/auxv", bit)
+}
+
+func hasHWCAPIn(path string, bit uint) bool {
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return false
 	}
+	return auxvHasHWCAP(b, bit)
+}
+
+func auxvHasHWCAP(b []byte, bit uint) bool {
+	const atHWCAP = 16
 	for len(b) >= 16 {
 		if binary.LittleEndian.Uint64(b) == atHWCAP {
 			return bitSet64(binary.LittleEndian.Uint64(b[8:]), bit)
@@ -165,6 +174,74 @@ func hasHWCAP(bit uint) bool {
 		b = b[16:]
 	}
 	return false
+}
+
+type x86Features struct {
+	sse41  bool
+	avx2   bool
+	avx512 bool
+}
+
+var (
+	cpuidFn  = cpuid
+	xgetbvFn = xgetbv
+)
+
+// avx512Disabled makes the AVX512 assembly kernels return immediately. It is
+// used by tests to exercise dispatch paths on machines without AVX512.
+var avx512Disabled bool
+
+// detectX86Features probes the CPU and OS for the SIMD features used by the
+// package. It is derived from golang.org/x/sys/cpu
+// (Copyright 2018 The Go Authors, BSD-style license).
+func detectX86Features() x86Features {
+	maxID, _, _, _ := cpuidFn(0, 0)
+	if maxID < 1 {
+		return x86Features{}
+	}
+
+	_, _, ecx1, _ := cpuidFn(1, 0)
+	var xcr0 uint32
+	if bitSet32(ecx1, 27) && bitSet32(ecx1, 28) { // OSXSAVE and AVX
+		xcr0, _ = xgetbvFn()
+	}
+
+	var ebx7 uint32
+	if maxID >= 7 {
+		_, ebx7, _, _ = cpuidFn(7, 0)
+	}
+	return parseX86Features(maxID, ecx1, ebx7, xcr0, runtime.GOOS == "darwin")
+}
+
+func parseX86Features(maxID, ecx1, ebx7, xcr0 uint32, darwin bool) (f x86Features) {
+	if maxID < 1 {
+		return
+	}
+
+	f.sse41 = bitSet32(ecx1, 19)
+
+	// AVX state must be enabled by the OS, otherwise using the YMM/ZMM
+	// registers faults. XGETBV is valid when OSXSAVE is set.
+	osxsave := bitSet32(ecx1, 27)
+	avx := bitSet32(ecx1, 28)
+	if !osxsave || !avx {
+		return
+	}
+	osAVX := xcr0&0x6 == 0x6      // XMM and YMM state
+	osAVX512 := xcr0&0xE6 == 0xE6 // XMM, YMM, opmask and ZMM state
+
+	if maxID < 7 {
+		return
+	}
+	f.avx2 = bitSet32(ebx7, 5) && osAVX
+	f.avx512 = bitSet32(ebx7, 16) && osAVX512
+
+	if darwin {
+		// Darwin requires an additional kernel version and sysctl check for
+		// AVX512. Stay conservative and use AVX2 there.
+		f.avx512 = false
+	}
+	return
 }
 
 func readU8(p ptr, o ui) uint8 {

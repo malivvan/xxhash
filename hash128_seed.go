@@ -221,17 +221,7 @@ func hashAny128Seed(s str, seed uint64) (acc u128) {
 			prime64_4, prime32_2, prime64_5, prime32_1,
 		}
 
-		if hasAVX512 && l >= avx512Switch {
-			accumAVX512(&accs, p, secret, u64(l))
-		} else if hasAVX2 {
-			accumAVX2(&accs, p, secret, u64(l))
-		} else if hasSSE2 {
-			accumSSE(&accs, p, secret, u64(l))
-		} else if hasNEON {
-			accumNEON(&accs, p, secret, u64(l))
-		} else {
-			accumScalar(&accs, p, secret, u64(l))
-		}
+		accumulate(&accs, p, secret, u64(l))
 
 		// merge accs
 		const hi_off = 117 - 11

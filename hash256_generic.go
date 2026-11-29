@@ -160,13 +160,7 @@ func updateGeneric(state *[16]uint64, msg []byte) {
 func finalizeGeneric(out []byte, state *[16]uint64) {
 	var perm [4]uint64
 	var tmp [32]byte
-	runs := 4
-	if len(out) == 16 {
-		runs = 6
-	} else if len(out) == 32 {
-		runs = 10
-	}
-	for i := 0; i < runs; i++ {
+	for range 10 {
 		perm[0] = state[v0+2]>>32 | state[v0+2]<<32
 		perm[1] = state[v0+3]>>32 | state[v0+3]<<32
 		perm[2] = state[v0+0]>>32 | state[v0+0]<<32
@@ -180,21 +174,13 @@ func finalizeGeneric(out []byte, state *[16]uint64) {
 		highwayUpdate(state, tmp[:])
 	}
 
-	switch len(out) {
-	case 8:
-		binary.LittleEndian.PutUint64(out, state[v0+0]+state[v1+0]+state[mul0+0]+state[mul1+0])
-	case 16:
-		binary.LittleEndian.PutUint64(out, state[v0+0]+state[v1+2]+state[mul0+0]+state[mul1+2])
-		binary.LittleEndian.PutUint64(out[8:], state[v0+1]+state[v1+3]+state[mul0+1]+state[mul1+3])
-	case 32:
-		h0, h1 := reduceMod(state[v0+0]+state[mul0+0], state[v0+1]+state[mul0+1], state[v1+0]+state[mul1+0], state[v1+1]+state[mul1+1])
-		binary.LittleEndian.PutUint64(out[0:], h0)
-		binary.LittleEndian.PutUint64(out[8:], h1)
+	h0, h1 := reduceMod(state[v0+0]+state[mul0+0], state[v0+1]+state[mul0+1], state[v1+0]+state[mul1+0], state[v1+1]+state[mul1+1])
+	binary.LittleEndian.PutUint64(out[0:], h0)
+	binary.LittleEndian.PutUint64(out[8:], h1)
 
-		h0, h1 = reduceMod(state[v0+2]+state[mul0+2], state[v0+3]+state[mul0+3], state[v1+2]+state[mul1+2], state[v1+3]+state[mul1+3])
-		binary.LittleEndian.PutUint64(out[16:], h0)
-		binary.LittleEndian.PutUint64(out[24:], h1)
-	}
+	h0, h1 = reduceMod(state[v0+2]+state[mul0+2], state[v0+3]+state[mul0+3], state[v1+2]+state[mul1+2], state[v1+3]+state[mul1+3])
+	binary.LittleEndian.PutUint64(out[16:], h0)
+	binary.LittleEndian.PutUint64(out[24:], h1)
 }
 
 // reduce v = [v0, v1, v2, v3] mod the irreducible polynomial x^128 + x^2 + x

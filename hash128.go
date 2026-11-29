@@ -213,17 +213,7 @@ func hashAny128(s str) (acc u128) {
 			prime64_4, prime32_2, prime64_5, prime32_1,
 		}
 
-		if hasAVX512 && l >= avx512Switch {
-			accumAVX512(&accs, p, key, u64(l))
-		} else if hasAVX2 {
-			accumAVX2(&accs, p, key, u64(l))
-		} else if hasSSE2 {
-			accumSSE(&accs, p, key, u64(l))
-		} else if hasNEON {
-			accumNEON(&accs, p, key, u64(l))
-		} else {
-			accumScalar(&accs, p, key, u64(l))
-		}
+		accumulate(&accs, p, key, u64(l))
 
 		// merge accs
 		acc.Lo += mulFold64(accs[0]^key64_011, accs[1]^key64_019)
