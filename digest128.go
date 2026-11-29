@@ -59,10 +59,3 @@ func (h *Digest128) Write(buf []byte) (int, error) {
 	h.h.update(buf)
 	return len(buf), nil
 }
-
-// WriteString adds more data to the running hash.
-// It never returns an error.
-func (h *Digest128) WriteString(buf string) (int, error) {
-	h.h.updateString(buf)
-	return len(buf), nil
-}

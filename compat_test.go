@@ -14,17 +14,12 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 					t.Fatalf("Digest64: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfString(string(buf[:i])); got != exp {
-					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64 string: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := New64()
 				d.Write(buf[:i])
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum64Of(d); got != exp {
-					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -43,17 +38,12 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 					t.Fatalf("Digest64 seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("Digest64.WriteString seed: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64 string seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := NewSeed64(seed)
 				d.Write(buf[:i])
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum64Of(d); got != exp {
-					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -73,7 +63,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 					t.Fatalf("Digest64: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfString(string(buf[:i])); got != exp {
-					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64 string: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := New64()
 				var tmp [1]byte
@@ -83,11 +73,6 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				}
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum64Of(d); got != exp {
-					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -106,7 +91,7 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 					t.Fatalf("Digest64 seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				if got := hash64OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("Digest64.WriteString seed: % -4d: %016x != %016x", i, got, exp)
+					t.Fatalf("Digest64 string seed: % -4d: %016x != %016x", i, got, exp)
 				}
 				d := NewSeed64(seed)
 				var tmp [1]byte
@@ -116,11 +101,6 @@ func TestCompatWithC_XXH3_64bits(t *testing.T) {
 				}
 				if got := sum64Of(d); got != exp {
 					t.Fatalf("Digest64.Write: % -4d: %016x != %016x", i, got, exp)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum64Of(d); got != exp {
-					t.Fatalf("Digest64.WriteString: % -4d: %016x != %016x", i, got, exp)
 				}
 			}
 			withGeneric(check)
@@ -142,19 +122,13 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfString(string(buf[:i])); got != exp {
-					t.Errorf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
+					t.Errorf("Digest128 string: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := New128()
 				d.Write(buf[:i])
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
-						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum128Of(d); got != exp {
-					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
@@ -175,19 +149,13 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("Digest128.WriteString seed: % -4d: %016x%016x != %016x%016x",
+					t.Fatalf("Digest128 string seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := NewSeed128(seed)
 				d.Write(buf[:i])
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
-						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum128Of(d); got != exp {
-					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
@@ -207,7 +175,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfString(string(buf[:i])); got != exp {
-					t.Errorf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
+					t.Errorf("Digest128 string: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := New128()
@@ -218,12 +186,6 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				}
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
-						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum128Of(d); got != exp {
-					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}
@@ -244,7 +206,7 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				if got := hash128OfSeedString(string(buf[:i]), seed); got != exp {
-					t.Fatalf("Digest128.WriteString seed: % -4d: %016x%016x != %016x%016x",
+					t.Fatalf("Digest128 string seed: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 				d := NewSeed128(seed)
@@ -255,12 +217,6 @@ func TestCompatWithC_XXH3_128bits(t *testing.T) {
 				}
 				if got := sum128Of(d); got != exp {
 					t.Fatalf("Digest128.Write: % -4d: %016x%016x != %016x%016x",
-						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
-				}
-				d.Reset()
-				d.WriteString(string(buf[:i]))
-				if got := sum128Of(d); got != exp {
-					t.Fatalf("Digest128.WriteString: % -4d: %016x%016x != %016x%016x",
 						i, got.Hi, got.Lo, exp.Hi, exp.Lo)
 				}
 			}

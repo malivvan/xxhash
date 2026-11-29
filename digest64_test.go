@@ -256,34 +256,14 @@ func TestDigestSizes(t *testing.T) {
 	}
 }
 
-func TestDigestWriteStringMatchesWrite(t *testing.T) {
-	buf := make([]byte, 40970)
-	fillDigestTestData(buf)
-
-	for _, n := range digestTestSizes {
-		if got, want := hash64OfString(string(buf[:n])), hash64Of(buf[:n]); got != want {
-			t.Fatalf("64: % -4d: %016x != %016x", n, got, want)
-		}
-		if got, want := hash128OfString(string(buf[:n])), hash128Of(buf[:n]); got != want {
-			t.Fatalf("128: % -4d: %016x%016x != %016x%016x", n, got.Hi, got.Lo, want.Hi, want.Lo)
-		}
-	}
-}
-
 func BenchmarkDigest64Chunked(b *testing.B) {
 	buf := make([]byte, chunkedWriteSize)
 	fillDigestTestData(buf)
-	text := string(buf)
 
 	for _, prefix := range []int{1, _stripe, _block + 1} {
 		b.Run(fmt.Sprintf("prefix-%d", prefix), func(b *testing.B) {
 			run := func(b *testing.B) {
-				b.Run("bytes", func(b *testing.B) {
-					benchmarkDigest64Chunked(b, buf, text, prefix, false)
-				})
-				b.Run("string", func(b *testing.B) {
-					benchmarkDigest64Chunked(b, buf, text, prefix, true)
-				})
+				benchmarkDigest64Chunked(b, buf, prefix)
 			}
 
 			b.Run("go", func(b *testing.B) {
@@ -311,9 +291,7 @@ func BenchmarkDigest64Chunked(b *testing.B) {
 func benchmarkDigest64Chunked(
 	b *testing.B,
 	buf []byte,
-	text string,
 	prefix int,
-	stringInput bool,
 ) {
 	d := New64()
 
@@ -322,16 +300,9 @@ func benchmarkDigest64Chunked(
 	b.ResetTimer()
 	for range b.N {
 		d.Reset()
-		if stringInput {
-			d.WriteString(text[:prefix])
-			for start := prefix; start < len(text); start += chunkedWriteChunkSize {
-				d.WriteString(text[start:min(start+chunkedWriteChunkSize, len(text))])
-			}
-		} else {
-			d.Write(buf[:prefix])
-			for start := prefix; start < len(buf); start += chunkedWriteChunkSize {
-				d.Write(buf[start:min(start+chunkedWriteChunkSize, len(buf))])
-			}
+		d.Write(buf[:prefix])
+		for start := prefix; start < len(buf); start += chunkedWriteChunkSize {
+			d.Write(buf[start:min(start+chunkedWriteChunkSize, len(buf))])
 		}
 		_ = d.Sum(nil)
 	}

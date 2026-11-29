@@ -17,10 +17,6 @@ func TestEscapes(t *testing.T) {
 			var d Digest64
 			_, _ = d.Write(buf[:])
 		}},
-		{"Digest64.WriteString", func() {
-			var d Digest64
-			_, _ = d.WriteString("12345678")
-		}},
 		{"Digest64.Sum", func() {
 			var d Digest64
 			var out [8]byte
@@ -29,10 +25,6 @@ func TestEscapes(t *testing.T) {
 		{"Digest128.Write", func() {
 			var d Digest128
 			_, _ = d.Write(buf[:])
-		}},
-		{"Digest128.WriteString", func() {
-			var d Digest128
-			_, _ = d.WriteString("12345678")
 		}},
 		{"Digest128.Sum", func() {
 			var d Digest128

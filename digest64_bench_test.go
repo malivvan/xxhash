@@ -9,7 +9,7 @@ import (
 func BenchmarkDigest64Fixed(b *testing.B) {
 	r := func(i int) {
 		bench := func(b *testing.B) {
-			data := string(make([]byte, i))
+			data := make([]byte, i)
 			b.Run("default", func(b *testing.B) {
 				d := New64()
 				var out [8]byte
@@ -17,7 +17,7 @@ func BenchmarkDigest64Fixed(b *testing.B) {
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
 					d.Reset()
-					d.WriteString(data)
+					d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 				runtime.KeepAlive(out)
@@ -29,7 +29,7 @@ func BenchmarkDigest64Fixed(b *testing.B) {
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
 					d.Reset()
-					d.WriteString(data)
+					d.Write(data)
 					_ = d.Sum(out[:0])
 				}
 				runtime.KeepAlive(out)

@@ -22,7 +22,7 @@ func TestDigestSeededSnapshots(t *testing.T) {
 							t.Fatalf("snapshot %d Sum: %016x != %016x", snapshot, got, want64)
 						}
 					}
-					d.WriteString(string(data[size : size+64]))
+					d.Write(data[size : size+64])
 					if got, want := sum64Of(d), hash64OfSeed(data[:size+64], seed); got != want {
 						t.Fatalf("after write Sum: %016x != %016x", got, want)
 					}
@@ -36,7 +36,7 @@ func TestDigestSeededSnapshots(t *testing.T) {
 								snapshot, got.Hi, got.Lo, want128.Hi, want128.Lo)
 						}
 					}
-					h.WriteString(string(data[size : size+64]))
+					h.Write(data[size : size+64])
 					if got, want := sum128Of(h), hash128OfSeed(data[:size+64], seed); got != want {
 						t.Fatalf("after write Sum: %016x%016x != %016x%016x",
 							got.Hi, got.Lo, want.Hi, want.Lo)

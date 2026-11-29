@@ -91,13 +91,6 @@ func (h *Digest64) Write(buf []byte) (int, error) {
 	return len(buf), nil
 }
 
-// WriteString adds more data to the running hash.
-// It never returns an error.
-func (h *Digest64) WriteString(buf string) (int, error) {
-	h.updateString(buf)
-	return len(buf), nil
-}
-
 func (h *Digest64) update(buf []byte) {
 	// relies on the data pointer being the first word in the string header
 	h.updateString(*(*string)(ptr(&buf)))
