@@ -6,14 +6,14 @@ import (
 	"unsafe"
 )
 
-// Uint128 is a 128 bit value.
+// u128 is a 128 bit value.
 // The actual value can be thought of as u.Hi<<64 | u.Lo.
-type Uint128 struct {
+type u128 struct {
 	Hi, Lo uint64
 }
 
-// Bytes returns the uint128 as an array of bytes in canonical form (big-endian encoded).
-func (u Uint128) Bytes() [16]byte {
+// bytes returns the u128 as an array of bytes in canonical form (big-endian encoded).
+func (u u128) bytes() [16]byte {
 	return [16]byte{
 		byte(u.Hi >> 0x38), byte(u.Hi >> 0x30), byte(u.Hi >> 0x28), byte(u.Hi >> 0x20),
 		byte(u.Hi >> 0x18), byte(u.Hi >> 0x10), byte(u.Hi >> 0x08), byte(u.Hi),
@@ -26,10 +26,9 @@ type (
 	ptr = unsafe.Pointer
 	ui  = uintptr
 
-	u8   = uint8
-	u32  = uint32
-	u64  = uint64
-	u128 = Uint128
+	u8  = uint8
+	u32 = uint32
+	u64 = uint64
 )
 
 type str struct {

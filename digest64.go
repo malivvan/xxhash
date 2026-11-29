@@ -246,8 +246,8 @@ func (h *Digest64) sum64() uint64 {
 	return acc
 }
 
-// Sum128 returns the 128-bit hash of the written data.
-func (h *Digest64) Sum128() Uint128 {
+// sum128 returns the 128-bit hash of the written data.
+func (h *Digest64) sum128() u128 {
 	if h.key == nil {
 		h.key = key
 		h.Reset()
@@ -255,15 +255,15 @@ func (h *Digest64) Sum128() Uint128 {
 
 	if h.blk == 0 {
 		if h.seed == 0 {
-			return Hash128(h.buf[:h.len])
+			return hashAny128(str{p: ptr(&h.buf[0]), l: uint(h.len)})
 		}
 		if h.len <= 240 {
-			return Hash128Seed(h.buf[:h.len], h.seed)
+			return hashAny128Seed(str{p: ptr(&h.buf[0]), l: uint(h.len)}, h.seed)
 		}
 	}
 
 	l := h.blk*_block + h.len
-	acc := Uint128{Lo: l * prime64_1, Hi: ^(l * prime64_2)}
+	acc := u128{Lo: l * prime64_1, Hi: ^(l * prime64_2)}
 	accs := h.acc
 
 	if h.len > 0 {

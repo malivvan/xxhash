@@ -49,7 +49,7 @@ func (h *Digest128) Size() int { return 16 }
 // Sum appends the current hash to b and returns the resulting slice.
 // It does not change the underlying hash state.
 func (h *Digest128) Sum(b []byte) []byte {
-	sum := h.h.Sum128().Bytes()
+	sum := h.h.sum128().bytes()
 	return append(b, sum[:]...)
 }
 
@@ -65,9 +65,4 @@ func (h *Digest128) Write(buf []byte) (int, error) {
 func (h *Digest128) WriteString(buf string) (int, error) {
 	h.h.updateString(buf)
 	return len(buf), nil
-}
-
-// Sum128 returns the 128-bit hash of the written data.
-func (h *Digest128) Sum128() Uint128 {
-	return h.h.Sum128()
 }
