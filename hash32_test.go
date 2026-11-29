@@ -78,6 +78,12 @@ func TestHash32Seed(t *testing.T) {
 
 func TestHash32ZeroValue(t *testing.T) {
 	buf := bytes.Repeat([]byte{0xAA}, 1024)
+
+	var zero Hash32
+	if got, want := sum32Of(&zero), hash32Of(nil); got != want {
+		t.Fatalf("empty zero value: 0x%08x != 0x%08x", got, want)
+	}
+
 	var d Hash32
 	d.Write(buf)
 	if got, want := sum32Of(&d), hash32Of(buf); got != want {

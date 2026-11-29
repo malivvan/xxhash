@@ -169,6 +169,12 @@ func TestHash256SeedLength(t *testing.T) {
 
 func TestHash256ZeroValue(t *testing.T) {
 	buf := []byte("zero value digest")
+
+	var zero Hash256
+	if got, want := sum256Of(&zero), sum256Of(New256()); got != want {
+		t.Fatalf("empty zero value: got %x, want %x", got, want)
+	}
+
 	var h Hash256
 	h.Write(buf)
 	if got, want := sum256Of(&h), sum256Of(new256WithData(buf)); got != want {

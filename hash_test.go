@@ -3,6 +3,7 @@ package xxhash
 import (
 	"encoding/binary"
 	"fmt"
+	"os"
 	"testing"
 )
 
@@ -4623,4 +4624,226 @@ func TestEscapes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAuxvHWCAP(t *testing.T) {
+	if hasHWCAPIn("/path/that/does/not/exist", 22) {
+		t.Fatal("missing auxv reported HWCAP")
+	}
+
+	var auxv [32]byte
+	binary.LittleEndian.PutUint64(auxv[0:], 16) // AT_HWCAP
+	binary.LittleEndian.PutUint64(auxv[8:], 1<<22)
+	if !auxvHasHWCAP(auxv[:], 22) {
+		t.Fatal("AT_HWCAP bit not found")
+	}
+	if auxvHasHWCAP(auxv[:], 21) {
+		t.Fatal("unexpected AT_HWCAP bit")
+	}
+
+	binary.LittleEndian.PutUint64(auxv[0:], 23) // AT_SECURE, no AT_HWCAP
+	if auxvHasHWCAP(auxv[:], 22) {
+		t.Fatal("missing AT_HWCAP tag reported a bit")
+	}
+
+	path := t.TempDir() + "/auxv"
+	binary.LittleEndian.PutUint64(auxv[0:], 16)
+	if err := os.WriteFile(path, auxv[:], 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !hasHWCAPIn(path, 22) {
+		t.Fatal("hasHWCAPIn did not read auxv")
+	}
+
+	_ = hasHWCAP(22) // exercise the /proc/self/auxv wrapper
+}
+
+func TestParseX86Features(t *testing.T) {
+	const (
+		sse41   = 1 << 19
+		osxsave = 1 << 27
+		avx     = 1 << 28
+		avx2    = 1 << 5
+		avx512f = 1 << 16
+	)
+
+	tests := []struct {
+		name   string
+		maxID  uint32
+		ecx1   uint32
+		ebx7   uint32
+		xcr0   uint32
+		darwin bool
+		want   x86Features
+	}{
+		{"no cpuid", 0, 0, 0, 0, false, x86Features{}},
+		{"no avx", 1, sse41, 0, 0, false, x86Features{sse41: true}},
+		{"no osxsave", 7, sse41 | avx, avx2, 0xE6, false, x86Features{sse41: true}},
+		{"no avx flag", 7, sse41 | osxsave, avx2, 0xE6, false, x86Features{sse41: true}},
+		{"old max id", 3, sse41 | osxsave | avx, avx2, 0xE6, false, x86Features{sse41: true}},
+		{"no os avx", 7, sse41 | osxsave | avx, avx2, 0, false, x86Features{sse41: true}},
+		{"avx2", 7, sse41 | osxsave | avx, avx2, 0x6, false, x86Features{sse41: true, avx2: true}},
+		{"avx512", 7, sse41 | osxsave | avx, avx2 | avx512f, 0xE6, false, x86Features{sse41: true, avx2: true, avx512: true}},
+		{"avx512 no os support", 7, sse41 | osxsave | avx, avx2 | avx512f, 0x6, false, x86Features{sse41: true, avx2: true}},
+		{"darwin avx512", 7, sse41 | osxsave | avx, avx2 | avx512f, 0xE6, true, x86Features{sse41: true, avx2: true}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseX86Features(tt.maxID, tt.ecx1, tt.ebx7, tt.xcr0, tt.darwin); got != tt.want {
+				t.Fatalf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDetectX86Features(t *testing.T) {
+	oldCpuid, oldXgetbv := cpuidFn, xgetbvFn
+	defer func() { cpuidFn, xgetbvFn = oldCpuid, oldXgetbv }()
+
+	// No CPUID leaf 1.
+	cpuidFn = func(eax, ecx uint32) (uint32, uint32, uint32, uint32) { return 0, 0, 0, 0 }
+	if got := detectX86Features(); got != (x86Features{}) {
+		t.Fatalf("no cpuid: got %+v", got)
+	}
+
+	// Leaf 1 with SSE4.1, but no OSXSAVE/AVX.
+	xgetbvCalled := false
+	cpuidFn = func(eax, ecx uint32) (uint32, uint32, uint32, uint32) {
+		switch eax {
+		case 0:
+			return 1, 0, 0, 0
+		case 1:
+			return 0, 0, 1 << 19, 0
+		}
+		return 0, 0, 0, 0
+	}
+	xgetbvFn = func() (uint32, uint32) { xgetbvCalled = true; return 0, 0 }
+	got := detectX86Features()
+	if xgetbvCalled {
+		t.Fatal("xgetbv called without OSXSAVE/AVX")
+	}
+	if !got.sse41 || got.avx2 || got.avx512 {
+		t.Fatalf("leaf 1: got %+v", got)
+	}
+
+	// Full AVX2 + AVX512 support.
+	cpuidFn = func(eax, ecx uint32) (uint32, uint32, uint32, uint32) {
+		switch eax {
+		case 0:
+			return 7, 0, 0, 0
+		case 1:
+			return 0, 0, 1<<19 | 1<<27 | 1<<28, 0
+		case 7:
+			return 7, 1<<5 | 1<<16, 0, 0
+		}
+		return 0, 0, 0, 0
+	}
+	xgetbvFn = func() (uint32, uint32) { return 0xE6, 0 }
+	got = detectX86Features()
+	if !got.sse41 || !got.avx2 || !got.avx512 {
+		t.Fatalf("avx512: got %+v", got)
+	}
+
+	// OSXSAVE without AVX must not call xgetbv.
+	xgetbvCalled = false
+	cpuidFn = func(eax, ecx uint32) (uint32, uint32, uint32, uint32) {
+		switch eax {
+		case 0:
+			return 7, 0, 0, 0
+		case 1:
+			return 0, 0, 1 << 27, 0
+		case 7:
+			return 7, 1<<5 | 1<<16, 0, 0
+		}
+		return 0, 0, 0, 0
+	}
+	xgetbvFn = func() (uint32, uint32) { xgetbvCalled = true; return 0, 0 }
+	got = detectX86Features()
+	if xgetbvCalled {
+		t.Fatal("xgetbv called without AVX")
+	}
+	if got.avx2 || got.avx512 {
+		t.Fatalf("osxsave only: got %+v", got)
+	}
+}
+
+func TestSIMDDispatch(t *testing.T) {
+	data := make([]byte, 2*_block)
+	for i := range data {
+		data[i] = byte(i*131 + 7)
+	}
+	keyp := key
+
+	oldDisabled := avx512Disabled
+	avx512Disabled = true
+	defer func() { avx512Disabled = oldDisabled }()
+
+	call := func() {
+		var acc [8]u64
+		accumulate(&acc, ptr(&data[0]), keyp, u64(len(data)))
+		accumulateBlock(&acc, ptr(&data[0]), keyp)
+		accumulateBlocks(&acc, ptr(&data[0]), keyp, 2)
+		accumulateTail(&acc, ptr(&data[0]), keyp, u64(len(data)))
+	}
+
+	withOverrides(true, false, false, call)  // AVX512 dispatch
+	withOverrides(false, true, false, call)  // AVX2
+	withOverrides(false, false, true, call)  // SSE2
+	withOverrides(false, false, false, call) // scalar
+}
+
+func TestHash64ChunkedWrites(t *testing.T) {
+	data := make([]byte, 3000)
+	for i := range data {
+		data[i] = byte(i*131 + 7)
+	}
+
+	check := func() {
+		for _, seed := range []uint64{0, 42} {
+			want64 := hash64OfSeed(data, seed)
+			want128 := hash128OfSeed(data, seed)
+
+			for _, chunk := range []int{1, 2, 63, 64, 65, 1023, 1024, 1087, 1088, 1089, 2112, 3000} {
+				d := newSeed64(seed)
+				for p := 0; p < len(data); p += chunk {
+					d.Write(data[p:min(p+chunk, len(data))])
+				}
+				if got := sum64Of(d); got != want64 {
+					t.Fatalf("64 seed %d chunk %d: %016x != %016x", seed, chunk, got, want64)
+				}
+
+				h := newSeed128(seed)
+				for p := 0; p < len(data); p += chunk {
+					h.Write(data[p:min(p+chunk, len(data))])
+				}
+				if got := sum128Of(h); got != want128 {
+					t.Fatalf("128 seed %d chunk %d: %016x%016x != %016x%016x",
+						seed, chunk, got.Hi, got.Lo, want128.Hi, want128.Lo)
+				}
+			}
+
+			// Force the bridge path in updateString: one byte first, then
+			// enough data to leave more than a block afterwards.
+			d := newSeed64(seed)
+			d.Write(data[:1])
+			d.Write(data[1:])
+			if got := sum64Of(d); got != want64 {
+				t.Fatalf("64 seed %d bridge: %016x != %016x", seed, got, want64)
+			}
+
+			h := newSeed128(seed)
+			h.Write(data[:1])
+			h.Write(data[1:])
+			if got := sum128Of(h); got != want128 {
+				t.Fatalf("128 seed %d bridge: %016x%016x != %016x%016x",
+					seed, got.Hi, got.Lo, want128.Hi, want128.Lo)
+			}
+		}
+	}
+
+	withGeneric(check)
+	withSSE2(check)
+	withAVX2(check)
+	withAVX512(check)
 }
